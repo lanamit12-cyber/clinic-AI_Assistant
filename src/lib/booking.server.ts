@@ -36,12 +36,12 @@ export async function slotAvailability(date: string, doctorId?: string) {
 
 export type BookingInput = {
   full_name: string;
-  phone?: string;
-  email?: string;
+  phone?: string | undefined;
+  email?: string | undefined;
   date: string;
   slot: string;
-  doctor_id?: string;
-  notes?: string;
+  doctor_id?: string | undefined;
+  notes?: string | undefined;
 };
 
 export async function bookSlot(input: BookingInput) {
