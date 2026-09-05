@@ -78,7 +78,15 @@ export const createPatient = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: patient, error } = await supabaseAdmin.from("patients").insert(data).select().single();
+    const payload = {
+      full_name: data.full_name,
+      phone: data.phone || null,
+      email: data.email || null,
+      date_of_birth: data.date_of_birth || null,
+      address: data.address || null,
+      medical_history: data.medical_history || null,
+    };
+    const { data: patient, error } = await supabaseAdmin.from("patients").insert(payload).select().single();
     if (error) throw new Error(error.message);
     return patient;
   });
