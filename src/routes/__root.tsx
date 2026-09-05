@@ -184,6 +184,9 @@ function Header() {
         )}
 
         <div className="flex items-center gap-2">
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/book">Book appointment</Link>
+          </Button>
           {isAuthenticated ? (
             <Button variant="ghost" size="sm" onClick={() => supabase.auth.signOut().then(() => window.location.href = "/")}>
               Sign out

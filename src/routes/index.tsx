@@ -31,10 +31,10 @@ function HomePage() {
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-4">
             <Button asChild size="lg">
-              <Link to="/auth">Get started</Link>
+              <Link to="/book">Book an appointment</Link>
             </Button>
             <Button asChild variant="outline" size="lg">
-              <Link to="/auth">Sign in</Link>
+              <Link to="/auth">Clinic staff sign in</Link>
             </Button>
           </div>
         </div>

@@ -1,5 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
+import { Checkbox } from "@/components/ui/checkbox";
+import { toast } from "sonner";
+import { updateAppointmentStatus } from "@/lib/clinic.functions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getDashboardStats } from "@/lib/clinic.functions";
@@ -24,6 +27,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 function DashboardPage() {
+  const queryClient = useQueryClient();
   const { data } = useSuspenseQuery({
     queryKey: ["dashboard-stats"],
     queryFn: () => getDashboardStats(),
@@ -73,22 +77,42 @@ function DashboardPage() {
             <p className="text-sm text-muted-foreground">No appointments scheduled for today.</p>
           ) : (
             <div className="divide-y divide-border">
-              {data.todayAppointments.map((appt: any) => (
+              {data.todayAppointments.map((appt: any) => {
+                const attended = appt.status === "completed";
+                return (
                 <div key={appt.id} className="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                  <div>
-                    <p className="font-medium text-foreground">{appt.patients?.full_name}</p>
-                    <p className="text-sm text-muted-foreground">
+                  <div className="flex items-start gap-3">
+                    <Checkbox
+                      className="mt-1"
+                      checked={attended}
+                      aria-label={`Mark ${appt.patients?.full_name} as attended`}
+                      onCheckedChange={async (checked) => {
+                        try {
+                          await updateAppointmentStatus({
+                            data: { id: appt.id, status: checked ? "completed" : "scheduled" },
+                          });
+                          await queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+                        } catch {
+                          toast.error("Could not update this appointment");
+                        }
+                      }}
+                    />
+                    <div>
+                    <p className={`font-medium text-foreground ${attended ? "line-through text-muted-foreground" : ""}`}>{appt.patients?.full_name}</p>
+                    <p className={`text-sm text-muted-foreground ${attended ? "line-through" : ""}`}>
                       {appt.doctors?.full_name} &middot; {appt.doctors?.specialty}
                     </p>
+                    </div>
                   </div>
                   <div className="flex items-center gap-3 text-sm">
                     <span className="text-muted-foreground">
-                      {new Date(appt.scheduled_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      {new Date(appt.scheduled_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}
                     </span>
                     <StatusBadge status={appt.status} />
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </CardContent>
