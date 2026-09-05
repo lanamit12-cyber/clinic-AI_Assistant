@@ -4,20 +4,27 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { getAppointments, getPatients, getDoctors, createAppointment } from "@/lib/clinic.functions";
-import { Plus, Calendar } from "lucide-react";
-import { useState } from "react";
+import {
+  getAppointments,
+  getPatients,
+  getDoctors,
+  createAppointment,
+  updateAppointmentStatus,
+} from "@/lib/clinic.functions";
+import { Plus, Calendar, Download } from "lucide-react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/appointments")({
   head: () => ({
     meta: [
       { title: "Appointments — Clinic Assistant" },
-      { name: "description", content: "Schedule and manage clinic appointments." },
+      { name: "description", content: "Schedule, attend and export clinic appointments." },
       { property: "og:title", content: "Appointments — Clinic Assistant" },
-      { property: "og:description", content: "Schedule and manage clinic appointments." },
+      { property: "og:description", content: "Schedule, attend and export clinic appointments." },
     ],
   }),
   loader: async ({ context }) => {
@@ -38,6 +45,23 @@ function AppointmentsPage() {
   const { data: patients } = useSuspenseQuery({ queryKey: ["patients"], queryFn: () => getPatients() });
   const { data: doctors } = useSuspenseQuery({ queryKey: ["doctors"], queryFn: () => getDoctors() });
   const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState<"all" | "scheduled" | "completed" | "cancelled">("all");
+  const [search, setSearch] = useState("");
+  const [pendingId, setPendingId] = useState<string | null>(null);
+
+  const visible = useMemo(() => {
+    return (appointments as any[]).filter((a) => {
+      const matchStatus = filter === "all" || a.status === filter;
+      const term = search.trim().toLowerCase();
+      const matchSearch =
+        !term ||
+        (a.patients?.full_name ?? "").toLowerCase().includes(term) ||
+        (a.doctors?.full_name ?? "").toLowerCase().includes(term);
+      return matchStatus && matchSearch;
+    });
+  }, [appointments, filter, search]);
+
+  const attendedCount = (appointments as any[]).filter((a) => a.status === "completed").length;
 
   const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -59,93 +83,174 @@ function AppointmentsPage() {
     }
   };
 
+  const toggleAttended = async (appt: any, attended: boolean) => {
+    setPendingId(appt.id);
+    try {
+      await updateAppointmentStatus({
+        data: { id: appt.id, status: attended ? "completed" : "scheduled" },
+      });
+      await refetchAppointments();
+      toast.success(attended ? `${appt.patients?.full_name} marked attended` : "Marked as not attended");
+    } catch (err: any) {
+      toast.error(err.message || "Could not update appointment");
+    } finally {
+      setPendingId(null);
+    }
+  };
+
+  const exportExcel = async () => {
+    const XLSX = await import("xlsx");
+    const rows = visible.map((a: any) => ({
+      Patient: a.patients?.full_name ?? "",
+      Doctor: a.doctors?.full_name ?? "",
+      Specialty: a.doctors?.specialty ?? "",
+      "Date & time": new Date(a.scheduled_at).toLocaleString(),
+      Status: a.status,
+      Attended: a.status === "completed" ? "Yes" : "No",
+      Notes: a.notes ?? "",
+    }));
+    const sheet = XLSX.utils.json_to_sheet(rows);
+    sheet["!cols"] = [{ wch: 24 }, { wch: 24 }, { wch: 18 }, { wch: 22 }, { wch: 12 }, { wch: 10 }, { wch: 40 }];
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, sheet, "Appointments");
+    XLSX.writeFile(book, `clinic-appointments-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    toast.success("Excel file downloaded");
+  };
+
   return (
     <div className="container mx-auto px-4 lg:px-8 py-8">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Appointments</h1>
-          <p className="text-muted-foreground">Schedule and track patient visits.</p>
+          <p className="text-muted-foreground">
+            {appointments.length} total · {attendedCount} attended
+          </p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" /> New appointment
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-lg">
-            <DialogHeader>
-              <DialogTitle>Schedule appointment</DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleCreate} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="patient_id">Patient</Label>
-                <Select name="patient_id" required>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select patient" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {patients.map((p: any) => (
-                      <SelectItem key={p.id} value={p.id}>{p.full_name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="doctor_id">Doctor</Label>
-                <Select name="doctor_id" required>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select doctor" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {doctors.map((d: any) => (
-                      <SelectItem key={d.id} value={d.id}>{d.full_name} — {d.specialty}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="scheduled_at">Date & time</Label>
-                <Input id="scheduled_at" name="scheduled_at" type="datetime-local" required />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="notes">Notes</Label>
-                <Input id="notes" name="notes" />
-              </div>
-              <Button type="submit" className="w-full">Schedule</Button>
-            </form>
-          </DialogContent>
-        </Dialog>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={exportExcel}>
+            <Download className="mr-2 h-4 w-4" /> Export to Excel
+          </Button>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="mr-2 h-4 w-4" /> New appointment
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-lg">
+              <DialogHeader>
+                <DialogTitle>Schedule appointment</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleCreate} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="patient_id">Patient</Label>
+                  <Select name="patient_id" required>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select patient" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {patients.map((p: any) => (
+                        <SelectItem key={p.id} value={p.id}>{p.full_name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="doctor_id">Doctor</Label>
+                  <Select name="doctor_id" required>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select doctor" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {doctors.map((d: any) => (
+                        <SelectItem key={d.id} value={d.id}>{d.full_name} — {d.specialty}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="scheduled_at">Date & time</Label>
+                  <Input id="scheduled_at" name="scheduled_at" type="datetime-local" required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="notes">Notes</Label>
+                  <Input id="notes" name="notes" />
+                </div>
+                <Button type="submit" className="w-full">Schedule</Button>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="gap-4">
           <CardTitle className="text-lg flex items-center gap-2">
             <Calendar className="h-5 w-5 text-primary" />
-            Upcoming appointments
+            Appointment list
           </CardTitle>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              placeholder="Search patient or doctor"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="sm:max-w-xs"
+            />
+            <Select value={filter} onValueChange={(v) => setFilter(v as typeof filter)}>
+              <SelectTrigger className="sm:w-48">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                <SelectItem value="scheduled">Scheduled</SelectItem>
+                <SelectItem value="completed">Attended</SelectItem>
+                <SelectItem value="cancelled">Cancelled</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </CardHeader>
         <CardContent>
-          {appointments.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No appointments scheduled.</p>
+          {visible.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No appointments match your filters.</p>
           ) : (
             <div className="divide-y divide-border">
-              {appointments.map((appt: any) => (
-                <div key={appt.id} className="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                  <div>
-                    <p className="font-medium text-foreground">{appt.patients?.full_name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {appt.doctors?.full_name} · {appt.doctors?.specialty}
-                    </p>
-                    <p className="text-xs text-muted-foreground">{appt.notes}</p>
+              {visible.map((appt: any) => {
+                const attended = appt.status === "completed";
+                return (
+                  <div
+                    key={appt.id}
+                    className="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                  >
+                    <div className="flex items-start gap-3">
+                      <Checkbox
+                        checked={attended}
+                        disabled={pendingId === appt.id}
+                        onCheckedChange={(v) => toggleAttended(appt, v === true)}
+                        aria-label={`Mark ${appt.patients?.full_name} attended`}
+                        className="mt-1"
+                      />
+                      <div>
+                        <p
+                          className={`font-medium ${attended ? "line-through text-muted-foreground" : "text-foreground"}`}
+                        >
+                          {appt.patients?.full_name}
+                        </p>
+                        <p className={`text-sm text-muted-foreground ${attended ? "line-through" : ""}`}>
+                          {appt.doctors?.full_name} · {appt.doctors?.specialty}
+                        </p>
+                        {appt.notes ? (
+                          <p className="text-xs text-muted-foreground">{appt.notes}</p>
+                        ) : null}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 text-sm pl-8 sm:pl-0">
+                      <span className={`text-muted-foreground ${attended ? "line-through" : ""}`}>
+                        {new Date(appt.scheduled_at).toLocaleString()}
+                      </span>
+                      <StatusBadge status={appt.status} />
+                    </div>
                   </div>
-                  <div className="flex items-center gap-3 text-sm">
-                    <span className="text-muted-foreground">
-                      {new Date(appt.scheduled_at).toLocaleString()}
-                    </span>
-                    <StatusBadge status={appt.status} />
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </CardContent>
@@ -160,9 +265,10 @@ function StatusBadge({ status }: { status: string }) {
     completed: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400",
     cancelled: "bg-destructive/10 text-destructive",
   };
+  const label = status === "completed" ? "attended" : status;
   return (
     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${styles[status] ?? "bg-muted text-muted-foreground"}`}>
-      {status}
+      {label}
     </span>
   );
 }
