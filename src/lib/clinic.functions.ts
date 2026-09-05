@@ -175,3 +175,28 @@ export const updateAppointmentStatus = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return appointment;
   });
+
+export const getExports = createServerFn({ method: "GET" }).handler(async () => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: files, error } = await supabaseAdmin.storage
+    .from("appointment-exports")
+    .list("", { sortBy: { column: "created_at", order: "desc" }, limit: 60 });
+  if (error) throw new Error(error.message);
+
+  const exports = await Promise.all(
+    (files ?? [])
+      .filter((f) => f.name.endsWith(".xlsx"))
+      .map(async (f) => {
+        const { data: signed } = await supabaseAdmin.storage
+          .from("appointment-exports")
+          .createSignedUrl(f.name, 3600);
+        return {
+          name: f.name,
+          createdAt: f.created_at,
+          size: (f.metadata as { size?: number } | null)?.size ?? 0,
+          url: signed?.signedUrl ?? null,
+        };
+      }),
+  );
+  return exports;
+});
