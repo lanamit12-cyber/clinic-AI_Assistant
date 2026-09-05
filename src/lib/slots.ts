@@ -41,12 +41,24 @@ export function formatSlot(slot: string): string {
   return `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
 }
 
+/** Clinic local timezone offset (IST). */
+export const CLINIC_OFFSET = "+05:30";
+
 /** Combine a yyyy-mm-dd date and a HH:mm slot into an ISO timestamp. */
 export function slotToISO(date: string, slot: string): string {
-  return new Date(`${date}T${slot}:00`).toISOString();
+  return new Date(`${date}T${slot}:00${CLINIC_OFFSET}`).toISOString();
+}
+
+/** Clinic-local parts of a stored timestamp. */
+export function clinicParts(iso: string): { date: string; slot: string } {
+  const d = new Date(iso);
+  const shifted = new Date(d.getTime() + 5.5 * 60 * 60 * 1000);
+  const date = shifted.toISOString().slice(0, 10);
+  const slot = shifted.toISOString().slice(11, 16);
+  return { date, slot };
 }
 
 export function todayISODate(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const shifted = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+  return shifted.toISOString().slice(0, 10);
 }
