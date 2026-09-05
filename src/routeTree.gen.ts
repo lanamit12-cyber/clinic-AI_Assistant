@@ -17,6 +17,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedDoctorsRouteImport } from './routes/_authenticated/doctors'
 import { Route as AuthenticatedPatientsRouteImport } from './routes/_authenticated/patients'
 import { Route as AuthenticatedPatientsIdRouteImport } from './routes/_authenticated/patients.$id'
+import { Route as ApiPublicHooksExportAppointmentsRouteImport } from './routes/api/public/hooks/export-appointments'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,6 +59,12 @@ const AuthenticatedPatientsIdRoute = AuthenticatedPatientsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AuthenticatedPatientsRoute,
 } as any)
+const ApiPublicHooksExportAppointmentsRoute =
+  ApiPublicHooksExportAppointmentsRouteImport.update({
+    id: '/api/public/hooks/export-appointments',
+    path: '/api/public/hooks/export-appointments',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -67,6 +74,7 @@ export interface FileRoutesByFullPath {
   '/doctors': typeof AuthenticatedDoctorsRoute
   '/patients': typeof AuthenticatedPatientsRouteWithChildren
   '/patients/$id': typeof AuthenticatedPatientsIdRoute
+  '/api/public/hooks/export-appointments': typeof ApiPublicHooksExportAppointmentsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -76,6 +84,7 @@ export interface FileRoutesByTo {
   '/doctors': typeof AuthenticatedDoctorsRoute
   '/patients': typeof AuthenticatedPatientsRouteWithChildren
   '/patients/$id': typeof AuthenticatedPatientsIdRoute
+  '/api/public/hooks/export-appointments': typeof ApiPublicHooksExportAppointmentsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -87,6 +96,7 @@ export interface FileRoutesById {
   '/_authenticated/doctors': typeof AuthenticatedDoctorsRoute
   '/_authenticated/patients': typeof AuthenticatedPatientsRouteWithChildren
   '/_authenticated/patients/$id': typeof AuthenticatedPatientsIdRoute
+  '/api/public/hooks/export-appointments': typeof ApiPublicHooksExportAppointmentsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -98,6 +108,7 @@ export interface FileRouteTypes {
     | '/doctors'
     | '/patients'
     | '/patients/$id'
+    | '/api/public/hooks/export-appointments'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -107,6 +118,7 @@ export interface FileRouteTypes {
     | '/doctors'
     | '/patients'
     | '/patients/$id'
+    | '/api/public/hooks/export-appointments'
   id:
     | '__root__'
     | '/'
@@ -117,12 +129,14 @@ export interface FileRouteTypes {
     | '/_authenticated/doctors'
     | '/_authenticated/patients'
     | '/_authenticated/patients/$id'
+    | '/api/public/hooks/export-appointments'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ApiPublicHooksExportAppointmentsRoute: typeof ApiPublicHooksExportAppointmentsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -183,6 +197,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPatientsIdRouteImport
       parentRoute: typeof AuthenticatedPatientsRoute
     }
+    '/api/public/hooks/export-appointments': {
+      id: '/api/public/hooks/export-appointments'
+      path: '/api/public/hooks/export-appointments'
+      fullPath: '/api/public/hooks/export-appointments'
+      preLoaderRoute: typeof ApiPublicHooksExportAppointmentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -221,6 +242,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   AuthRoute: AuthRoute,
+  ApiPublicHooksExportAppointmentsRoute: ApiPublicHooksExportAppointmentsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
