@@ -1,0 +1,139 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+const appointmentStatusSchema = z.enum(["scheduled", "completed", "cancelled"]);
+
+export const getDashboardStats = createServerFn({ method: "GET" })
+  .middleware([])
+  .handler(async () => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [{ count: patientsCount }, { count: doctorsCount }, { count: appointmentsCount }, { data: todayAppointments }] = await Promise.all([
+      supabaseAdmin.from("patients").select("*", { count: "exact", head: true }),
+      supabaseAdmin.from("doctors").select("*", { count: "exact", head: true }),
+      supabaseAdmin.from("appointments").select("*", { count: "exact", head: true }),
+      supabaseAdmin
+        .from("appointments")
+        .select("id, scheduled_at, status, notes, patients(full_name), doctors(full_name, specialty)")
+        .gte("scheduled_at", new Date().toISOString().split("T")[0] + "T00:00:00Z")
+        .lt("scheduled_at", new Date(Date.now() + 86400000).toISOString().split("T")[0] + "T00:00:00Z")
+        .order("scheduled_at", { ascending: true })
+        .limit(10),
+    ]);
+
+    return {
+      patientsCount: patientsCount ?? 0,
+      doctorsCount: doctorsCount ?? 0,
+      appointmentsCount: appointmentsCount ?? 0,
+      todayAppointments: todayAppointments ?? [],
+    };
+  });
+
+export const getPatients = createServerFn({ method: "GET" }).handler(async () => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
+    .from("patients")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+});
+
+export const getPatient = createServerFn({ method: "GET" })
+  .inputValidator((data) => z.object({ id: z.string() }).parse(data))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [{ data: patient }, { data: appointments }, { data: prescriptions }, { data: invoices }] = await Promise.all([
+      supabaseAdmin.from("patients").select("*").eq("id", data.id).single(),
+      supabaseAdmin
+        .from("appointments")
+        .select("id, scheduled_at, status, notes, doctors(full_name, specialty)")
+        .eq("patient_id", data.id)
+        .order("scheduled_at", { ascending: false }),
+      supabaseAdmin
+        .from("prescriptions")
+        .select("id, medication, dosage, instructions, created_at, doctors(full_name)")
+        .eq("patient_id", data.id)
+        .order("created_at", { ascending: false }),
+      supabaseAdmin
+        .from("invoices")
+        .select("id, amount, status, due_date, description")
+        .eq("patient_id", data.id)
+        .order("created_at", { ascending: false }),
+    ]);
+    return { patient, appointments: appointments ?? [], prescriptions: prescriptions ?? [], invoices: invoices ?? [] };
+  });
+
+export const createPatient = createServerFn({ method: "POST" })
+  .inputValidator((data) =>
+    z
+      .object({
+        full_name: z.string().min(1),
+        phone: z.string().optional(),
+        email: z.string().email().optional().or(z.literal("")),
+        date_of_birth: z.string().optional(),
+        address: z.string().optional(),
+        medical_history: z.string().optional(),
+      })
+      .parse(data)
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: patient, error } = await supabaseAdmin.from("patients").insert(data).select().single();
+    if (error) throw new Error(error.message);
+    return patient;
+  });
+
+export const getDoctors = createServerFn({ method: "GET" }).handler(async () => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin.from("doctors").select("*").order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+});
+
+export const createDoctor = createServerFn({ method: "POST" })
+  .inputValidator((data) =>
+    z
+      .object({
+        full_name: z.string().min(1),
+        specialty: z.string().min(1),
+        phone: z.string().optional(),
+        email: z.string().email().optional().or(z.literal("")),
+        bio: z.string().optional(),
+      })
+      .parse(data)
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: doctor, error } = await supabaseAdmin.from("doctors").insert(data).select().single();
+    if (error) throw new Error(error.message);
+    return doctor;
+  });
+
+export const getAppointments = createServerFn({ method: "GET" }).handler(async () => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
+    .from("appointments")
+    .select("id, scheduled_at, status, notes, patients(full_name), doctors(full_name, specialty)")
+    .order("scheduled_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+});
+
+export const createAppointment = createServerFn({ method: "POST" })
+  .inputValidator((data) =>
+    z
+      .object({
+        patient_id: z.string(),
+        doctor_id: z.string(),
+        scheduled_at: z.string(),
+        status: appointmentStatusSchema.default("scheduled"),
+        notes: z.string().optional(),
+      })
+      .parse(data)
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: appointment, error } = await supabaseAdmin.from("appointments").insert(data).select().single();
+    if (error) throw new Error(error.message);
+    return appointment;
+  });
