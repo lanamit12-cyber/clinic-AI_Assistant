@@ -112,7 +112,14 @@ export const createDoctor = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: doctor, error } = await supabaseAdmin.from("doctors").insert(data).select().single();
+    const payload = {
+      full_name: data.full_name,
+      specialty: data.specialty,
+      phone: data.phone || null,
+      email: data.email || null,
+      bio: data.bio || null,
+    };
+    const { data: doctor, error } = await supabaseAdmin.from("doctors").insert(payload).select().single();
     if (error) throw new Error(error.message);
     return doctor;
   });
@@ -141,7 +148,14 @@ export const createAppointment = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: appointment, error } = await supabaseAdmin.from("appointments").insert(data).select().single();
+    const payload = {
+      patient_id: data.patient_id,
+      doctor_id: data.doctor_id,
+      scheduled_at: data.scheduled_at,
+      status: data.status,
+      notes: data.notes || null,
+    };
+    const { data: appointment, error } = await supabaseAdmin.from("appointments").insert(payload).select().single();
     if (error) throw new Error(error.message);
     return appointment;
   });
