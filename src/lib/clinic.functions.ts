@@ -159,3 +159,19 @@ export const createAppointment = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return appointment;
   });
+
+export const updateAppointmentStatus = createServerFn({ method: "POST" })
+  .inputValidator((data) =>
+    z.object({ id: z.string(), status: appointmentStatusSchema }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: appointment, error } = await supabaseAdmin
+      .from("appointments")
+      .update({ status: data.status })
+      .eq("id", data.id)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return appointment;
+  });
