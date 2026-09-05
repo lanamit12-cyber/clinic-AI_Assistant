@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { todayISODate } from "./slots";
 
 const appointmentStatusSchema = z.enum(["scheduled", "completed", "cancelled"]);
 
@@ -14,10 +15,10 @@ export const getDashboardStats = createServerFn({ method: "GET" })
       supabaseAdmin
         .from("appointments")
         .select("id, scheduled_at, status, notes, patients(full_name), doctors(full_name, specialty)")
-        .gte("scheduled_at", new Date().toISOString().split("T")[0] + "T00:00:00Z")
-        .lt("scheduled_at", new Date(Date.now() + 86400000).toISOString().split("T")[0] + "T00:00:00Z")
+        .gte("scheduled_at", new Date(`${todayISODate()}T00:00:00+05:30`).toISOString())
+        .lt("scheduled_at", new Date(`${todayISODate()}T23:59:59+05:30`).toISOString())
         .order("scheduled_at", { ascending: true })
-        .limit(10),
+        .limit(50),
     ]);
 
     return {
