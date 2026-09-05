@@ -1,0 +1,116 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+export const getClinicDoctors = createServerFn({ method: "GET" }).handler(async () => {
+  const { listDoctors } = await import("./booking.server");
+  return listDoctors();
+});
+
+export const getSlotAvailability = createServerFn({ method: "GET" })
+  .inputValidator((data) =>
+    z.object({ date: z.string(), doctor_id: z.string().optional() }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { slotAvailability } = await import("./booking.server");
+    return slotAvailability(data.date, data.doctor_id);
+  });
+
+export const bookAppointment = createServerFn({ method: "POST" })
+  .inputValidator((data) =>
+    z
+      .object({
+        full_name: z.string().min(1),
+        phone: z.string().optional(),
+        email: z.string().email().optional().or(z.literal("")),
+        date: z.string(),
+        slot: z.string(),
+        doctor_id: z.string().optional(),
+        notes: z.string().optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { bookSlot } = await import("./booking.server");
+    return bookSlot({ ...data, email: data.email || undefined });
+  });
+
+export const assistantChat = createServerFn({ method: "POST" })
+  .inputValidator((data) =>
+    z
+      .object({
+        messages: z.array(
+          z.object({ role: z.enum(["user", "assistant"]), content: z.string() }),
+        ),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { generateText, tool, stepCountIs } = await import("ai");
+    const { createOpenAICompatible } = await import("@ai-sdk/openai-compatible");
+    const { listDoctors, slotAvailability, bookSlot } = await import("./booking.server");
+    const { todayISODate } = await import("./slots");
+
+    const apiKey = process.env["LOVABLE_API_KEY"];
+    if (!apiKey) {
+      return { reply: "The booking assistant isn't available right now. Please use the form to book." };
+    }
+
+    const gateway = createOpenAICompatible({
+      name: "lovable",
+      baseURL: "https://ai.gateway.lovable.dev/v1",
+      apiKey,
+    });
+
+    try {
+      const result = await generateText({
+        model: gateway.chatModel("google/gemini-2.5-flash"),
+        system: [
+          "You are the friendly booking assistant for Clinic Assistant, a medical clinic.",
+          `Today's date is ${todayISODate()} (clinic timezone IST).`,
+          "Clinic hours: 10:30 AM to 2:30 PM and 6:30 PM to 10:00 PM. Appointments are 30 minutes.",
+          "Help the patient book an appointment. Collect their full name, phone number, preferred date and time.",
+          "Use the tools to look up doctors and free slots, then book. Confirm the booked date, time and doctor.",
+          "Keep replies short and warm. Never invent availability — always check with the tools.",
+        ].join(" "),
+        messages: data.messages,
+        stopWhen: stepCountIs(50),
+        tools: {
+          listDoctors: tool({
+            description: "List the clinic's doctors and their specialties.",
+            inputSchema: z.object({}),
+            execute: async () => listDoctors(),
+          }),
+          checkSlots: tool({
+            description: "Check which 30-minute slots are free on a given date (yyyy-mm-dd).",
+            inputSchema: z.object({ date: z.string(), doctor_id: z.string().optional() }),
+            execute: async ({ date, doctor_id }) => slotAvailability(date, doctor_id),
+          }),
+          bookAppointment: tool({
+            description:
+              "Book an appointment once the patient's name, phone, date (yyyy-mm-dd) and slot (HH:mm, 24h) are known.",
+            inputSchema: z.object({
+              full_name: z.string(),
+              phone: z.string().optional(),
+              email: z.string().optional(),
+              date: z.string(),
+              slot: z.string(),
+              doctor_id: z.string().optional(),
+              notes: z.string().optional(),
+            }),
+            execute: async (input) => {
+              try {
+                return await bookSlot(input);
+              } catch (error) {
+                return { error: error instanceof Error ? error.message : "Booking failed" };
+              }
+            },
+          }),
+        },
+      });
+
+      return { reply: result.text || "Sorry, could you say that again?" };
+    } catch (error) {
+      console.error("assistantChat failed", error);
+      return { reply: "The assistant is having trouble right now. Please use the booking form instead." };
+    }
+  });
