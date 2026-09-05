@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createHead } from "@/lib/head";
 import { useQuery } from "@tanstack/react-query";
 import { getExports } from "@/lib/clinic.functions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,11 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Download, FileSpreadsheet, Clock } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/exports")({
-  head: () =>
-    createHead({
-      title: "Appointment Exports | Clinic Assistant",
-      description: "Download automatically generated daily Excel exports of all clinic appointments.",
-    }),
+  head: () => ({
+    meta: [
+      { title: "Appointment Exports — Clinic Assistant" },
+      { name: "description", content: "Download automatically generated daily Excel exports of all clinic appointments." },
+      { property: "og:title", content: "Appointment Exports — Clinic Assistant" },
+      { property: "og:description", content: "Download automatically generated daily Excel exports of all clinic appointments." },
+    ],
+  }),
   component: ExportsPage,
 });
 
