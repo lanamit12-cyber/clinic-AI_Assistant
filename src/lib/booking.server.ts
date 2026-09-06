@@ -104,10 +104,22 @@ export async function bookSlot(input: BookingInput) {
     .single();
   if (error) throw new Error(error.message);
 
+  const doctorName = (appointment.doctors as { full_name: string } | null)?.full_name ?? "Clinic doctor";
+
+  // Queue the 2-hour-before reminder alongside the appointment record.
+  const { reminderMessage } = await import("./reminders.server");
+  await supabaseAdmin.from("appointment_reminders").insert({
+    appointment_id: appointment.id,
+    phone: input.phone || null,
+    remind_at: new Date(new Date(appointment.scheduled_at).getTime() - 2 * 60 * 60 * 1000).toISOString(),
+    message: reminderMessage(input.full_name, doctorName, appointment.scheduled_at),
+    status: input.phone ? "pending" : "skipped",
+  });
+
   return {
     id: appointment.id,
     date: input.date,
     time: formatSlot(input.slot),
-    doctor: (appointment.doctors as { full_name: string } | null)?.full_name ?? "Clinic doctor",
+    doctor: doctorName,
   };
 }
