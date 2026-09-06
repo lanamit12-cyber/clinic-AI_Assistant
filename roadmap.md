@@ -1,0 +1,11 @@
+# Roadmap
+
+- [x] Public booking page with 30-minute slots
+- [x] Staff dashboard with attendance tick-off + Excel export
+- [x] Reminder queue 2 hours before appointments
+- [x] Voice assistant (browser speak & listen) in Marathi / Hindi / English, female voice
+- [x] Swappable voice engine so ElevenLabs can be added later without a rebuild
+- [x] Single clinic config file (dental now, skincare later)
+- [ ] Premium ElevenLabs voice (needs ElevenLabs account connected)
+- [ ] WhatsApp / SMS automatic reminder sending (needs provider account)
+- [ ] Patient login accounts (optional, not yet requested as required)
