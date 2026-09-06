@@ -142,7 +142,9 @@ const navItems = [
   { label: "Patients", to: "/patients" },
   { label: "Appointments", to: "/appointments" },
   { label: "Doctors", to: "/doctors" },
+  { label: "Reminders", to: "/reminders" },
   { label: "Exports", to: "/exports" },
+
 ];
 
 function Header() {
