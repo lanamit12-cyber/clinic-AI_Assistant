@@ -38,6 +38,7 @@ export const assistantChat = createServerFn({ method: "POST" })
   .inputValidator((data) =>
     z
       .object({
+        language: z.enum(["en", "hi", "mr"]).optional(),
         messages: z.array(
           z.object({ role: z.enum(["user", "assistant"]), content: z.string() }),
         ),
@@ -49,6 +50,7 @@ export const assistantChat = createServerFn({ method: "POST" })
     const { createOpenAICompatible } = await import("@ai-sdk/openai-compatible");
     const { listDoctors, slotAvailability, bookSlot } = await import("./booking.server");
     const { todayISODate } = await import("./slots");
+    const { clinicConfig } = await import("./clinic-config");
 
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) {
@@ -61,19 +63,28 @@ export const assistantChat = createServerFn({ method: "POST" })
       apiKey,
     });
 
+    const languageName =
+      data.language === "hi" ? "Hindi (Devanagari script)"
+      : data.language === "mr" ? "Marathi (Devanagari script)"
+      : "English";
+
     try {
       const result = await generateText({
         model: gateway.chatModel("google/gemini-2.5-flash"),
         system: [
-          "You are the friendly booking assistant for Clinic Assistant, a medical clinic.",
+          `You are the friendly female booking assistant for ${clinicConfig.name}, a ${clinicConfig.kind}.`,
+          `Always reply in ${languageName}, no matter which language the patient writes in.`,
           `Today's date is ${todayISODate()} (clinic timezone IST).`,
           "Clinic hours: 10:30 AM to 2:30 PM and 6:30 PM to 10:00 PM. Appointments are 30 minutes.",
+          `Common reasons patients visit: ${clinicConfig.treatments.join(", ")}.`,
           "Help the patient book an appointment. Collect their full name, phone number, preferred date and time.",
           "Use the tools to look up doctors and free slots, then book. Confirm the booked date, time and doctor.",
-          "Keep replies short and warm. Never invent availability — always check with the tools.",
+          "Your replies are read aloud, so keep them short, warm and spoken-friendly. No markdown, no bullet lists.",
+          "Never invent availability — always check with the tools.",
         ].join(" "),
         messages: data.messages,
         stopWhen: stepCountIs(50),
+
         tools: {
           listDoctors: tool({
             description: "List the clinic's doctors and their specialties.",
