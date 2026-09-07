@@ -210,87 +210,9 @@ function BookPage() {
           </CardContent>
         </Card>
 
-        <AssistantPanel />
+        <VoiceAssistant onBooked={() => slotsQuery.refetch()} />
       </div>
     </div>
   );
 }
 
-type ChatMessage = { role: "user" | "assistant"; content: string };
-
-function AssistantPanel() {
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      role: "assistant",
-      content:
-        "Hi! I can book your appointment for you. Just tell me your name, phone number and when you'd like to come in.",
-    },
-  ]);
-  const [input, setInput] = useState("");
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  const chat = useMutation({
-    mutationFn: (next: ChatMessage[]) => assistantChat({ data: { messages: next } }),
-    onSuccess: (result) => {
-      setMessages((prev) => [...prev, { role: "assistant", content: result.reply }]);
-      requestAnimationFrame(() => scrollRef.current?.scrollTo({ top: 999999 }));
-    },
-    onError: () =>
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: "Sorry, I couldn't reach the clinic system. Please use the form." },
-      ]),
-  });
-
-  function send() {
-    const text = input.trim();
-    if (!text || chat.isPending) return;
-    const next = [...messages, { role: "user" as const, content: text }];
-    setMessages(next);
-    setInput("");
-    chat.mutate(next);
-  }
-
-  return (
-    <Card className="flex h-[620px] flex-col">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <MessageCircle className="h-5 w-5 text-primary" />
-          Booking assistant
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-1 flex-col gap-3 overflow-hidden">
-        <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto pr-1">
-          {messages.map((m, i) => (
-            <div
-              key={i}
-              className={
-                m.role === "user"
-                  ? "ml-auto max-w-[85%] rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground"
-                  : "mr-auto max-w-[85%] rounded-lg bg-muted px-3 py-2 text-sm text-foreground"
-              }
-            >
-              {m.content}
-            </div>
-          ))}
-          {chat.isPending && (
-            <div className="mr-auto rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">Typing…</div>
-          )}
-        </div>
-        <div className="flex gap-2">
-          <Input
-            value={input}
-            placeholder="Book me for tomorrow evening"
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") send();
-            }}
-          />
-          <Button size="icon" onClick={send} disabled={chat.isPending} aria-label="Send message">
-            <Send className="h-4 w-4" />
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
