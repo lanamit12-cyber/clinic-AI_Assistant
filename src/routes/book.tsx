@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,9 +14,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CalendarCheck, MessageCircle, Send, Sun, Moon } from "lucide-react";
+import { CalendarCheck, Sun, Moon } from "lucide-react";
+import { VoiceAssistant } from "@/components/VoiceAssistant";
 import {
-  assistantChat,
   bookAppointment,
   getClinicDoctors,
   getSlotAvailability,
