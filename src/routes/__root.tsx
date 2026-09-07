@@ -83,10 +83,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Clinic Assistant" },
+      { title: "SmileCare Dental Clinic — Book Your Dental Appointment" },
       { name: "description", content: "Modern clinic management for appointments, patients, and doctors." },
-      { name: "author", content: "Clinic Assistant" },
-      { property: "og:title", content: "Clinic Assistant" },
+      { name: "author", content: "SmileCare Dental Clinic" },
+      { property: "og:title", content: "SmileCare Dental Clinic" },
       { property: "og:description", content: "Modern clinic management for appointments, patients, and doctors." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -167,7 +167,7 @@ function Header() {
       <div className="container mx-auto flex h-16 items-center justify-between px-4 lg:px-8">
         <Link to="/" className="flex items-center gap-2 text-primary">
           <Stethoscope className="h-6 w-6" />
-          <span className="text-lg font-semibold tracking-tight">Clinic Assistant</span>
+          <span className="text-lg font-semibold tracking-tight">SmileCare Dental Clinic</span>
         </Link>
 
         {isAuthenticated && (
@@ -231,7 +231,7 @@ function Footer() {
   return (
     <footer className="border-t border-border/60 bg-card py-6">
       <div className="container mx-auto px-4 lg:px-8 text-center text-sm text-muted-foreground">
-        Clinic Assistant &mdash; Simplifying clinic operations.
+        SmileCare Dental Clinic &mdash; Gentle, modern dental care.
       </div>
     </footer>
   );

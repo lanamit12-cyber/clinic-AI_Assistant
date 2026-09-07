@@ -26,13 +26,13 @@ import { sessionOf, todayISODate } from "@/lib/slots";
 export const Route = createFileRoute("/book")({
   head: () => ({
     meta: [
-      { title: "Book an Appointment — Clinic Assistant" },
+      { title: "Book an Appointment — SmileCare Dental Clinic" },
       {
         name: "description",
         content:
           "Book a 30-minute clinic appointment online. Morning 10:30 AM–2:30 PM, evening 6:30 PM–10:00 PM.",
       },
-      { property: "og:title", content: "Book an Appointment — Clinic Assistant" },
+      { property: "og:title", content: "Book an Appointment — SmileCare Dental Clinic" },
       {
         property: "og:description",
         content: "Choose a doctor, pick a free 30-minute slot, and confirm your visit in seconds.",

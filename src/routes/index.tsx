@@ -6,10 +6,10 @@ import { Calendar, Users, Stethoscope, ClipboardList } from "lucide-react";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Clinic Assistant — Manage Your Clinic" },
-      { name: "description", content: "All-in-one clinic management for appointments, patients, doctors, and billing." },
-      { property: "og:title", content: "Clinic Assistant — Manage Your Clinic" },
-      { property: "og:description", content: "All-in-one clinic management for appointments, patients, doctors, and billing." },
+      { title: "SmileCare Dental Clinic — Book a Dental Appointment" },
+      { name: "description", content: "Book a 30-minute dental appointment online, or just talk to our assistant in Marathi, Hindi or English." },
+      { property: "og:title", content: "SmileCare Dental Clinic — Book a Dental Appointment" },
+      { property: "og:description", content: "Book a 30-minute dental appointment online, or just talk to our assistant in Marathi, Hindi or English." },
     ],
   }),
   component: HomePage,
@@ -21,13 +21,13 @@ function HomePage() {
       <section className="relative overflow-hidden bg-gradient-to-b from-primary/5 to-background py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8 text-center">
           <div className="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-sm font-medium text-primary mb-6">
-            Modern clinic management
+            Modern dental care
           </div>
           <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-            Run your clinic with confidence
+            Book your dental visit in seconds
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-            Appointments, patient records, doctors, prescriptions, and billing — all in one clean, easy-to-use dashboard.
+            Pick a time yourself, or simply speak to our booking assistant in Marathi, Hindi or English — she books it for you and reminds you before your visit.
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-4">
             <Button asChild size="lg">
