@@ -6,6 +6,8 @@ export type ClinicConfig = {
   name: string;
   tagline: string;
   kind: string;
+  /** Name the voice/chat assistant introduces herself with. */
+  assistantName: string;
   /** Common reasons a patient books, used by the assistant's prompt. */
   treatments: string[];
 };
@@ -14,6 +16,7 @@ export const clinicConfig: ClinicConfig = {
   name: "SmileCare Dental Clinic",
   tagline: "Gentle, modern dental care",
   kind: "dental clinic",
+  assistantName: "Siya",
   treatments: [
     "Consultation",
     "Dental check-up & cleaning",
@@ -31,6 +34,7 @@ export const skincareConfig: ClinicConfig = {
   name: "GlowCare Skin Clinic",
   tagline: "Confident, healthy skin",
   kind: "skincare clinic",
+  assistantName: "Siya",
   treatments: [
     "Consultation",
     "Acne treatment",
@@ -58,21 +62,21 @@ export const LANGUAGES: {
     label: "English",
     native: "English",
     locale: "en-IN",
-    greeting: `Hello! Welcome to ${clinicConfig.name}. Tell me your name and when you would like to visit, and I will book your appointment.`,
+    greeting: `Hello! I am ${clinicConfig.assistantName} from ${clinicConfig.name}. Tell me your name and when you would like to visit, and I will book your appointment.`,
   },
   {
     code: "hi",
     label: "Hindi",
     native: "हिंदी",
     locale: "hi-IN",
-    greeting: `नमस्ते! ${clinicConfig.name} में आपका स्वागत है। अपना नाम और आने का समय बताइए, मैं आपका अपॉइंटमेंट बुक कर दूँगी।`,
+    greeting: `नमस्ते! मैं ${clinicConfig.name} से ${clinicConfig.assistantName} बोल रही हूँ। अपना नाम और आने का समय बताइए, मैं आपका अपॉइंटमेंट बुक कर दूँगी।`,
   },
   {
     code: "mr",
     label: "Marathi",
     native: "मराठी",
     locale: "mr-IN",
-    greeting: `नमस्कार! ${clinicConfig.name} मध्ये आपले स्वागत आहे. आपले नाव आणि येण्याची वेळ सांगा, मी आपली अपॉइंटमेंट बुक करते.`,
+    greeting: `नमस्कार! मी ${clinicConfig.name} मधून ${clinicConfig.assistantName} बोलत आहे. आपले नाव आणि येण्याची वेळ सांगा, मी आपली अपॉइंटमेंट बुक करते.`,
   },
 ];
 
