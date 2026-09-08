@@ -267,26 +267,47 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
+          doctor_id: string | null
           email: string
           full_name: string | null
           id: string
+          patient_id: string | null
           updated_at: string
         }
         Insert: {
           created_at?: string
+          doctor_id?: string | null
           email: string
           full_name?: string | null
           id: string
+          patient_id?: string | null
           updated_at?: string
         }
         Update: {
           created_at?: string
+          doctor_id?: string | null
           email?: string
           full_name?: string | null
           id?: string
+          patient_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_doctor_id_fkey"
+            columns: ["doctor_id"]
+            isOneToOne: false
+            referencedRelation: "doctors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -318,6 +339,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_clinic_staff: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "staff" | "doctor" | "receptionist" | "patient"
