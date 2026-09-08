@@ -113,12 +113,31 @@ function AuthPage() {
             <TabsContent value="signup">
               <form onSubmit={handleSignUp} className="space-y-4">
                 <div className="space-y-2">
+                  <Label>I am a</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(["patient", "staff"] as const).map((type) => (
+                      <Button
+                        key={type}
+                        type="button"
+                        variant={accountType === type ? "default" : "outline"}
+                        onClick={() => setAccountType(type)}
+                      >
+                        {type === "patient" ? "Patient" : "Clinic staff"}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-2">
                   <Label htmlFor="signup-name">Full name</Label>
                   <Input id="signup-name" name="fullName" type="text" required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="signup-email">Email</Label>
                   <Input id="signup-email" name="email" type="email" required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="signup-phone">Phone</Label>
+                  <Input id="signup-phone" name="phone" type="tel" placeholder="+91 98765 43210" />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="signup-password">Password</Label>
