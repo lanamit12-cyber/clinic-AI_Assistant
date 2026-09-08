@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
@@ -32,12 +33,29 @@ function DashboardPage() {
     queryKey: ["dashboard-stats"],
     queryFn: () => getDashboardStats(),
   });
+  const [doctorFilter, setDoctorFilter] = useState<string>("all");
 
   const stats = [
     { label: "Patients", value: data.patientsCount, icon: Users, href: "/patients" },
     { label: "Doctors", value: data.doctorsCount, icon: Stethoscope, href: "/doctors" },
     { label: "Appointments", value: data.appointmentsCount, icon: Calendar, href: "/appointments" },
   ];
+
+  const doctorNames: string[] = Array.from(
+    new Set((data.todayAppointments as any[]).map((a) => a.doctors?.full_name).filter(Boolean)),
+  );
+  const todays = (data.todayAppointments as any[]).filter(
+    (a) => doctorFilter === "all" || a.doctors?.full_name === doctorFilter,
+  );
+
+  async function setStatus(id: string, status: "scheduled" | "completed" | "cancelled") {
+    try {
+      await updateAppointmentStatus({ data: { id, status } });
+      await queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+    } catch {
+      toast.error("Could not update this appointment");
+    }
+  }
 
   return (
     <div className="container mx-auto px-4 lg:px-8 py-8">
@@ -66,18 +84,39 @@ function DashboardPage() {
       </div>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="flex items-center gap-2 text-lg">
             <Clock className="h-5 w-5 text-primary" />
-            Today's appointments
+            Today's appointments ({todays.length})
           </CardTitle>
+          {doctorNames.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setDoctorFilter("all")}
+                className={`rounded-full px-3 py-1 text-xs font-medium ${doctorFilter === "all" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
+              >
+                All doctors
+              </button>
+              {doctorNames.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => setDoctorFilter(name)}
+                  className={`rounded-full px-3 py-1 text-xs font-medium ${doctorFilter === name ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
         </CardHeader>
         <CardContent>
-          {data.todayAppointments.length === 0 ? (
+          {todays.length === 0 ? (
             <p className="text-sm text-muted-foreground">No appointments scheduled for today.</p>
           ) : (
             <div className="divide-y divide-border">
-              {data.todayAppointments.map((appt: any) => {
+              {todays.map((appt: any) => {
                 const attended = appt.status === "completed";
                 return (
                 <div key={appt.id} className="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -86,16 +125,7 @@ function DashboardPage() {
                       className="mt-1"
                       checked={attended}
                       aria-label={`Mark ${appt.patients?.full_name} as attended`}
-                      onCheckedChange={async (checked) => {
-                        try {
-                          await updateAppointmentStatus({
-                            data: { id: appt.id, status: checked ? "completed" : "scheduled" },
-                          });
-                          await queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
-                        } catch {
-                          toast.error("Could not update this appointment");
-                        }
-                      }}
+                      onCheckedChange={(checked) => setStatus(appt.id, checked ? "completed" : "scheduled")}
                     />
                     <div>
                     <p className={`font-medium text-foreground ${attended ? "line-through text-muted-foreground" : ""}`}>{appt.patients?.full_name}</p>
@@ -109,6 +139,11 @@ function DashboardPage() {
                       {new Date(appt.scheduled_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}
                     </span>
                     <StatusBadge status={appt.status} />
+                    {appt.status !== "cancelled" && (
+                      <Button size="sm" variant="ghost" onClick={() => setStatus(appt.id, "cancelled")}>
+                        No-show
+                      </Button>
+                    )}
                   </div>
                 </div>
                 );
