@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { todayISODate } from "./slots";
 
 const appointmentStatusSchema = z.enum(["scheduled", "completed", "cancelled"]);
@@ -201,3 +202,69 @@ export const getExports = createServerFn({ method: "GET" }).handler(async () => 
   );
   return exports;
 });
+
+/* -------------------------- patient self-service -------------------------- */
+
+export const getMyAccount = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [{ data: profile }, { data: roles }] = await Promise.all([
+      supabaseAdmin
+        .from("profiles")
+        .select("id, full_name, email, patient_id, doctor_id")
+        .eq("id", context.userId)
+        .maybeSingle(),
+      supabaseAdmin.from("user_roles").select("role").eq("user_id", context.userId),
+    ]);
+    const roleList = (roles ?? []).map((r) => r.role as string);
+    return {
+      profile: profile ?? null,
+      roles: roleList,
+      isStaff: roleList.some((r) => ["admin", "staff", "doctor", "receptionist"].includes(r)),
+      isPatient: roleList.includes("patient"),
+    };
+  });
+
+export const getMyAppointments = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("patient_id")
+      .eq("id", context.userId)
+      .maybeSingle();
+    if (!profile?.patient_id) return [];
+    const { data, error } = await supabaseAdmin
+      .from("appointments")
+      .select("id, scheduled_at, status, notes, doctors(full_name, specialty)")
+      .eq("patient_id", profile.patient_id)
+      .order("scheduled_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const cancelMyAppointment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ id: z.string() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("patient_id")
+      .eq("id", context.userId)
+      .maybeSingle();
+    if (!profile?.patient_id) throw new Error("No patient record linked to this account.");
+    const { error } = await supabaseAdmin
+      .from("appointments")
+      .update({ status: "cancelled" })
+      .eq("id", data.id)
+      .eq("patient_id", profile.patient_id);
+    if (error) throw new Error(error.message);
+    await supabaseAdmin
+      .from("appointment_reminders")
+      .update({ status: "skipped" })
+      .eq("appointment_id", data.id);
+    return { ok: true };
+  });

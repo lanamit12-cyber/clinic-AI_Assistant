@@ -20,13 +20,24 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+async function landingRoute(): Promise<"/dashboard" | "/my-appointments"> {
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return "/my-appointments";
+  const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", data.user.id);
+  const isStaff = (roles ?? []).some((r) =>
+    ["admin", "staff", "doctor", "receptionist"].includes(r.role as string),
+  );
+  return isStaff ? "/dashboard" : "/my-appointments";
+}
+
 function AuthPage() {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  const [accountType, setAccountType] = useState<"patient" | "staff">("patient");
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/dashboard" });
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (data.session) navigate({ to: await landingRoute() });
     });
   }, [navigate]);
 
@@ -43,7 +54,7 @@ function AuthPage() {
       toast.error(error.message);
       return;
     }
-    navigate({ to: "/dashboard" });
+    navigate({ to: await landingRoute() });
   };
 
   const handleSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -53,16 +64,20 @@ function AuthPage() {
     const email = String(formData.get("email"));
     const password = String(formData.get("password"));
     const fullName = String(formData.get("fullName"));
+    const phone = String(formData.get("phone") ?? "");
 
-    const { data, error } = await supabase.auth.signUp({ email, password });
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: window.location.origin,
+        data: { full_name: fullName, phone, account_type: accountType },
+      },
+    });
     setIsLoading(false);
     if (error) {
       toast.error(error.message);
       return;
-    }
-    if (data.user) {
-      await supabase.from("profiles").insert({ id: data.user.id, email, full_name: fullName });
-      await supabase.from("user_roles").insert({ user_id: data.user.id, role: "staff" });
     }
     toast.success("Account created. Please check your email to confirm, then sign in.");
   };
@@ -98,12 +113,31 @@ function AuthPage() {
             <TabsContent value="signup">
               <form onSubmit={handleSignUp} className="space-y-4">
                 <div className="space-y-2">
+                  <Label>I am a</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(["patient", "staff"] as const).map((type) => (
+                      <Button
+                        key={type}
+                        type="button"
+                        variant={accountType === type ? "default" : "outline"}
+                        onClick={() => setAccountType(type)}
+                      >
+                        {type === "patient" ? "Patient" : "Clinic staff"}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-2">
                   <Label htmlFor="signup-name">Full name</Label>
                   <Input id="signup-name" name="fullName" type="text" required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="signup-email">Email</Label>
                   <Input id="signup-email" name="email" type="email" required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="signup-phone">Phone</Label>
+                  <Input id="signup-phone" name="phone" type="tel" placeholder="+91 98765 43210" />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="signup-password">Password</Label>
