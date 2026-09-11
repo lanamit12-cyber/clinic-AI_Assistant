@@ -7,5 +7,8 @@
 - [x] Swappable voice engine so ElevenLabs can be added later without a rebuild
 - [x] Single clinic config file (dental now, skincare later)
 - [ ] Premium ElevenLabs voice (needs ElevenLabs account connected)
-- [ ] WhatsApp / SMS automatic reminder sending (needs provider account)
+- [ ] WhatsApp / SMS automatic reminder sending (needs Twilio account connected)
 - [ ] Patient login accounts (optional, not yet requested as required)
+- [ ] Per-doctor daily appointment list on the dashboard
+- [ ] Email notification to the doctor when a patient books or cancels
+- [ ] Separate doctor vs receptionist access levels
