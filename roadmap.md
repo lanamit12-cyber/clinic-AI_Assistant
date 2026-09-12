@@ -15,3 +15,4 @@
 - [ ] WhatsApp bot for patient questions and direct appointment booking into GlowCare records
 - [ ] Resolve Twilio 8001 authentication error and verify messaging credentials
 - [ ] Deploy the current working project; resume Twilio integration afterward
+- [ ] Audit all pending work, complete buildable items, verify the full app, then publish
