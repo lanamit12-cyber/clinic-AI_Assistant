@@ -12,3 +12,4 @@
 - [ ] Per-doctor daily appointment list on the dashboard
 - [ ] Email notification to the doctor when a patient books or cancels
 - [ ] Separate doctor vs receptionist access levels
+- [ ] WhatsApp bot for patient questions and direct appointment booking into GlowCare records
