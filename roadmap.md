@@ -13,3 +13,4 @@
 - [ ] Email notification to the doctor when a patient books or cancels
 - [ ] Separate doctor vs receptionist access levels
 - [ ] WhatsApp bot for patient questions and direct appointment booking into GlowCare records
+- [ ] Resolve Twilio 8001 authentication error and verify messaging credentials
