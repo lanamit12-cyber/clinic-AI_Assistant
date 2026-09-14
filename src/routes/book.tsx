@@ -62,6 +62,10 @@ function BookPage() {
     enabled: signedIn === true,
   });
 
+  if (signedIn === null) {
+    return <div className="flex min-h-[65vh] items-center justify-center text-sm text-muted-foreground">Checking your account…</div>;
+  }
+
   const doctorsQuery = useQuery({
     queryKey: ["clinic-doctors"],
     queryFn: () => getClinicDoctors(),
