@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -22,17 +22,20 @@ import {
   getSlotAvailability,
 } from "@/lib/booking.functions";
 import { sessionOf, todayISODate } from "@/lib/slots";
+import { getMyAccount } from "@/lib/clinic.functions";
+import { supabase } from "@/integrations/supabase/client";
+import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/book")({
   head: () => ({
     meta: [
-      { title: "Book an Appointment — SmileCare Dental Clinic" },
+      { title: "Book an Appointment — GlowCare Skin Clinic" },
       {
         name: "description",
         content:
           "Book a 30-minute clinic appointment online. Morning 10:30 AM–2:30 PM, evening 6:30 PM–10:00 PM.",
       },
-      { property: "og:title", content: "Book an Appointment — SmileCare Dental Clinic" },
+      { property: "og:title", content: "Book an Appointment — GlowCare Skin Clinic" },
       {
         property: "og:description",
         content: "Choose a doctor, pick a free 30-minute slot, and confirm your visit in seconds.",
@@ -43,13 +46,21 @@ export const Route = createFileRoute("/book")({
 });
 
 function BookPage() {
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [notes, setNotes] = useState("");
   const [date, setDate] = useState(todayISODate());
   const [doctorId, setDoctorId] = useState<string>("any");
   const [slot, setSlot] = useState<string>("");
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)));
+  }, []);
+
+  const accountQuery = useQuery({
+    queryKey: ["my-account"],
+    queryFn: () => getMyAccount(),
+    enabled: signedIn === true,
+  });
 
   const doctorsQuery = useQuery({
     queryKey: ["clinic-doctors"],
@@ -76,9 +87,6 @@ function BookPage() {
     mutationFn: () =>
       bookAppointment({
         data: {
-          full_name: fullName,
-          phone,
-          email,
           date,
           slot,
           ...(doctorId !== "any" ? { doctor_id: doctorId } : {}),
@@ -93,6 +101,20 @@ function BookPage() {
     },
     onError: (error: Error) => toast.error(error.message),
   });
+
+  if (signedIn === false) {
+    return (
+      <div className="container mx-auto flex min-h-[65vh] items-center justify-center px-4 py-10">
+        <Card className="w-full max-w-md">
+          <CardHeader><CardTitle>Sign in to book</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">Your appointment will be securely linked to your GlowCare patient account.</p>
+            <Button asChild className="w-full"><Link to="/auth">Sign in or create an account</Link></Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto px-4 py-10 lg:px-8">
@@ -110,23 +132,14 @@ function BookPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CalendarCheck className="h-5 w-5 text-primary" />
-              Your details
+              Appointment details
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
+            <div className="rounded-md border border-border bg-muted/40 p-4 text-sm">
+              Booking for <span className="font-semibold text-foreground">{accountQuery.data?.profile?.full_name || accountQuery.data?.profile?.email || "your patient account"}</span>
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="name">Full name</Label>
-                <Input id="name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Priya Sharma" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone</Label>
-                <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98765 43210" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="email">Email (optional)</Label>
-                <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
-              </div>
               <div className="space-y-2">
                 <Label htmlFor="date">Date</Label>
                 <Input
@@ -202,7 +215,7 @@ function BookPage() {
 
             <Button
               className="w-full"
-              disabled={!fullName || !slot || booking.isPending}
+               disabled={!accountQuery.data?.isPatient || !slot || booking.isPending}
               onClick={() => booking.mutate()}
             >
               {booking.isPending ? "Booking…" : "Confirm appointment"}

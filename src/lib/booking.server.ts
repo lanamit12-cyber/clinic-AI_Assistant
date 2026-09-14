@@ -36,6 +36,7 @@ export async function slotAvailability(date: string, doctorId?: string) {
 
 export type BookingInput = {
   full_name: string;
+  patient_id?: string | undefined;
   phone?: string | undefined;
   email?: string | undefined;
   date: string;
@@ -64,8 +65,8 @@ export async function bookSlot(input: BookingInput) {
   }
 
   // Reuse an existing patient record when phone or email matches.
-  let patientId: string | undefined;
-  if (input.phone || input.email) {
+  let patientId: string | undefined = input.patient_id;
+  if (!patientId && (input.phone || input.email)) {
     const filters: string[] = [];
     if (input.phone) filters.push(`phone.eq.${input.phone}`);
     if (input.email) filters.push(`email.eq.${input.email}`);
@@ -89,6 +90,20 @@ export async function bookSlot(input: BookingInput) {
       .single();
     if (createError) throw new Error(createError.message);
     patientId = created.id;
+  }
+
+  if (input.patient_id) {
+    const { data: patient, error: patientError } = await supabaseAdmin
+      .from("patients")
+      .update({
+        full_name: input.full_name,
+        phone: input.phone || null,
+        email: input.email || null,
+      })
+      .eq("id", input.patient_id)
+      .select("id")
+      .single();
+    if (patientError || !patient) throw new Error("Your patient account could not be linked to this booking.");
   }
 
   const { data: appointment, error } = await supabaseAdmin
