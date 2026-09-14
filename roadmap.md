@@ -8,11 +8,12 @@
 - [x] Single clinic config file (dental now, skincare later)
 - [ ] Premium ElevenLabs voice (needs ElevenLabs account connected)
 - [ ] WhatsApp / SMS automatic reminder sending (needs Twilio account connected)
-- [ ] Patient login accounts (optional, not yet requested as required)
+- [ ] Account-bound patient booking, cancellation, and end-to-end verification
 - [ ] Per-doctor daily appointment list on the dashboard
 - [ ] Email notification to the doctor when a patient books or cancels
 - [ ] Separate doctor vs receptionist access levels
 - [ ] WhatsApp bot for patient questions and direct appointment booking into GlowCare records
+- [ ] Full signed-in patient booking test against live GlowCare records
 - [ ] Resolve Twilio 8001 authentication error and verify messaging credentials
 - [ ] Deploy the current working project; resume Twilio integration afterward
 - [ ] Audit all pending work, complete buildable items, verify the full app, then publish
