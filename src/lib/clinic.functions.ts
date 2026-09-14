@@ -5,21 +5,40 @@ import { todayISODate } from "./slots";
 
 const appointmentStatusSchema = z.enum(["scheduled", "completed", "cancelled"]);
 
+type ClinicRole = "admin" | "staff" | "doctor" | "receptionist" | "patient";
+
+async function requireRole(userId: string, allowed: ClinicRole[]) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const [{ data: roles }, { data: profile }] = await Promise.all([
+    supabaseAdmin.from("user_roles").select("role").eq("user_id", userId),
+    supabaseAdmin.from("profiles").select("doctor_id, patient_id").eq("id", userId).maybeSingle(),
+  ]);
+  const roleList = (roles ?? []).map((row) => row.role as ClinicRole);
+  if (!roleList.some((role) => allowed.includes(role))) throw new Error("You do not have permission to do that.");
+  return { roles: roleList, doctorId: profile?.doctor_id ?? null, patientId: profile?.patient_id ?? null };
+}
+
 export const getDashboardStats = createServerFn({ method: "GET" })
-  .middleware([])
-  .handler(async () => {
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const access = await requireRole(context.userId, ["admin", "staff", "doctor", "receptionist"]);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    let todayQuery = supabaseAdmin
+      .from("appointments")
+      .select("id, scheduled_at, status, notes, patients(full_name), doctors(full_name, specialty)")
+      .gte("scheduled_at", new Date(`${todayISODate()}T00:00:00+05:30`).toISOString())
+      .lt("scheduled_at", new Date(`${todayISODate()}T23:59:59+05:30`).toISOString())
+      .order("scheduled_at", { ascending: true })
+      .limit(100);
+    if (access.roles.includes("doctor")) {
+      if (!access.doctorId) throw new Error("This doctor account is not linked to a doctor record.");
+      todayQuery = todayQuery.eq("doctor_id", access.doctorId);
+    }
     const [{ count: patientsCount }, { count: doctorsCount }, { count: appointmentsCount }, { data: todayAppointments }] = await Promise.all([
       supabaseAdmin.from("patients").select("*", { count: "exact", head: true }),
       supabaseAdmin.from("doctors").select("*", { count: "exact", head: true }),
       supabaseAdmin.from("appointments").select("*", { count: "exact", head: true }),
-      supabaseAdmin
-        .from("appointments")
-        .select("id, scheduled_at, status, notes, patients(full_name), doctors(full_name, specialty)")
-        .gte("scheduled_at", new Date(`${todayISODate()}T00:00:00+05:30`).toISOString())
-        .lt("scheduled_at", new Date(`${todayISODate()}T23:59:59+05:30`).toISOString())
-        .order("scheduled_at", { ascending: true })
-        .limit(50),
+      todayQuery,
     ]);
 
     return {
@@ -27,10 +46,13 @@ export const getDashboardStats = createServerFn({ method: "GET" })
       doctorsCount: doctorsCount ?? 0,
       appointmentsCount: appointmentsCount ?? 0,
       todayAppointments: todayAppointments ?? [],
+      roles: access.roles,
+      doctorId: access.doctorId,
     };
   });
 
-export const getPatients = createServerFn({ method: "GET" }).handler(async () => {
+export const getPatients = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  await requireRole(context.userId, ["admin", "staff", "doctor", "receptionist"]);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("patients")
@@ -41,8 +63,10 @@ export const getPatients = createServerFn({ method: "GET" }).handler(async () =>
 });
 
 export const getPatient = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data) => z.object({ id: z.string() }).parse(data))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireRole(context.userId, ["admin", "staff", "doctor", "receptionist"]);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [{ data: patient }, { data: appointments }, { data: prescriptions }, { data: invoices }] = await Promise.all([
       supabaseAdmin.from("patients").select("*").eq("id", data.id).single(),
@@ -66,6 +90,7 @@ export const getPatient = createServerFn({ method: "GET" })
   });
 
 export const createPatient = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data) =>
     z
       .object({
@@ -78,7 +103,8 @@ export const createPatient = createServerFn({ method: "POST" })
       })
       .parse(data)
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireRole(context.userId, ["admin", "staff", "receptionist"]);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const payload = {
       full_name: data.full_name,
@@ -93,7 +119,8 @@ export const createPatient = createServerFn({ method: "POST" })
     return patient;
   });
 
-export const getDoctors = createServerFn({ method: "GET" }).handler(async () => {
+export const getDoctors = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  await requireRole(context.userId, ["admin", "staff", "doctor", "receptionist"]);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin.from("doctors").select("*").order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
@@ -101,6 +128,7 @@ export const getDoctors = createServerFn({ method: "GET" }).handler(async () => 
 });
 
 export const createDoctor = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data) =>
     z
       .object({
@@ -112,7 +140,8 @@ export const createDoctor = createServerFn({ method: "POST" })
       })
       .parse(data)
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireRole(context.userId, ["admin"]);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const payload = {
       full_name: data.full_name,
@@ -126,17 +155,24 @@ export const createDoctor = createServerFn({ method: "POST" })
     return doctor;
   });
 
-export const getAppointments = createServerFn({ method: "GET" }).handler(async () => {
+export const getAppointments = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const access = await requireRole(context.userId, ["admin", "staff", "doctor", "receptionist"]);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin
+  let query = supabaseAdmin
     .from("appointments")
     .select("id, scheduled_at, status, notes, patients(full_name), doctors(full_name, specialty)")
     .order("scheduled_at", { ascending: false });
+  if (access.roles.includes("doctor")) {
+    if (!access.doctorId) throw new Error("This doctor account is not linked to a doctor record.");
+    query = query.eq("doctor_id", access.doctorId);
+  }
+  const { data, error } = await query;
   if (error) throw new Error(error.message);
   return data ?? [];
 });
 
 export const createAppointment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data) =>
     z
       .object({
@@ -148,7 +184,8 @@ export const createAppointment = createServerFn({ method: "POST" })
       })
       .parse(data)
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireRole(context.userId, ["admin", "staff", "receptionist"]);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const payload = {
       patient_id: data.patient_id,
@@ -163,22 +200,28 @@ export const createAppointment = createServerFn({ method: "POST" })
   });
 
 export const updateAppointmentStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data) =>
     z.object({ id: z.string(), status: appointmentStatusSchema }).parse(data),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const access = await requireRole(context.userId, ["admin", "staff", "doctor", "receptionist"]);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: appointment, error } = await supabaseAdmin
+    let query = supabaseAdmin
       .from("appointments")
       .update({ status: data.status })
-      .eq("id", data.id)
-      .select()
-      .single();
+      .eq("id", data.id);
+    if (access.roles.includes("doctor")) {
+      if (!access.doctorId) throw new Error("This doctor account is not linked to a doctor record.");
+      query = query.eq("doctor_id", access.doctorId);
+    }
+    const { data: appointment, error } = await query.select().single();
     if (error) throw new Error(error.message);
     return appointment;
   });
 
-export const getExports = createServerFn({ method: "GET" }).handler(async () => {
+export const getExports = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  await requireRole(context.userId, ["admin", "staff", "receptionist"]);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: files, error } = await supabaseAdmin.storage
     .from("appointment-exports")
@@ -209,15 +252,13 @@ export const getMyAccount = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [{ data: profile }, { data: roles }] = await Promise.all([
-      supabaseAdmin
-        .from("profiles")
-        .select("id, full_name, email, patient_id, doctor_id")
-        .eq("id", context.userId)
-        .maybeSingle(),
-      supabaseAdmin.from("user_roles").select("role").eq("user_id", context.userId),
-    ]);
-    const roleList = (roles ?? []).map((r) => r.role as string);
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("id, full_name, email, patient_id, doctor_id")
+      .eq("id", context.userId)
+      .maybeSingle();
+    const access = await requireRole(context.userId, ["admin", "staff", "doctor", "receptionist", "patient"]);
+    const roleList = access.roles;
     return {
       profile: profile ?? null,
       roles: roleList,

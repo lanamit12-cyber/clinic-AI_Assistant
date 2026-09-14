@@ -7,15 +7,17 @@ import { updateAppointmentStatus } from "@/lib/clinic.functions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getDashboardStats } from "@/lib/clinic.functions";
-import { Calendar, Users, Stethoscope, Clock, ArrowRight } from "lucide-react";
+import { Calendar, Users, Stethoscope, Clock, ArrowRight, UserRound } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
-      { title: "Dashboard — Clinic Assistant" },
-      { name: "description", content: "Clinic Assistant dashboard with today's appointments and key metrics." },
-      { property: "og:title", content: "Dashboard — Clinic Assistant" },
-      { property: "og:description", content: "Clinic Assistant dashboard with today's appointments and key metrics." },
+      { title: "Daily Clinic Dashboard — GlowCare" },
+      { name: "description", content: "GlowCare's secure daily appointment lists for doctors and reception staff." },
+      { property: "og:title", content: "Daily Clinic Dashboard — GlowCare" },
+      { property: "og:description", content: "GlowCare's secure daily appointment lists for doctors and reception staff." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   loader: async ({ context }) => {
@@ -34,6 +36,7 @@ function DashboardPage() {
     queryFn: () => getDashboardStats(),
   });
   const [doctorFilter, setDoctorFilter] = useState<string>("all");
+  const isDoctor = data.roles.includes("doctor");
 
   const stats = [
     { label: "Patients", value: data.patientsCount, icon: Users, href: "/patients" },
@@ -60,8 +63,8 @@ function DashboardPage() {
   return (
     <div className="container mx-auto px-4 lg:px-8 py-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">Dashboard</h1>
-        <p className="text-muted-foreground">Overview of your clinic today.</p>
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">{isDoctor ? "My daily list" : "Clinic dashboard"}</h1>
+        <p className="text-muted-foreground">{isDoctor ? "Your patients and appointments for today." : "Appointments grouped by doctor for today."}</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-8">
@@ -89,7 +92,7 @@ function DashboardPage() {
             <Clock className="h-5 w-5 text-primary" />
             Today's appointments ({todays.length})
           </CardTitle>
-          {doctorNames.length > 0 && (
+          {!isDoctor && doctorNames.length > 0 && (
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -152,6 +155,27 @@ function DashboardPage() {
           )}
         </CardContent>
       </Card>
+
+      {!isDoctor && doctorFilter === "all" && doctorNames.length > 0 && (
+        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          {doctorNames.map((name) => {
+            const list = (data.todayAppointments as any[]).filter((appointment) => appointment.doctors?.full_name === name);
+            return (
+              <Card key={name}>
+                <CardHeader><CardTitle className="flex items-center gap-2 text-base"><UserRound className="h-4 w-4 text-primary" />{name} · {list.length}</CardTitle></CardHeader>
+                <CardContent className="space-y-3">
+                  {list.map((appointment) => (
+                    <div key={appointment.id} className="flex items-center justify-between border-b border-border pb-3 text-sm last:border-0 last:pb-0">
+                      <span className={appointment.status === "completed" ? "line-through text-muted-foreground" : "font-medium"}>{appointment.patients?.full_name}</span>
+                      <span className="text-muted-foreground">{new Date(appointment.scheduled_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}</span>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

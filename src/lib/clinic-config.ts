@@ -13,24 +13,6 @@ export type ClinicConfig = {
 };
 
 export const clinicConfig: ClinicConfig = {
-  name: "SmileCare Dental Clinic",
-  tagline: "Gentle, modern dental care",
-  kind: "dental clinic",
-  assistantName: "Siya",
-  treatments: [
-    "Consultation",
-    "Dental check-up & cleaning",
-    "Cavity filling",
-    "Root canal",
-    "Tooth extraction",
-    "Braces / Orthodontics",
-    "Teeth whitening",
-    "Implants",
-  ],
-};
-
-/* Skincare variant — swap into `clinicConfig` when the clinic type changes:
-export const skincareConfig: ClinicConfig = {
   name: "GlowCare Skin Clinic",
   tagline: "Confident, healthy skin",
   kind: "skincare clinic",
@@ -45,7 +27,6 @@ export const skincareConfig: ClinicConfig = {
     "Hair fall treatment",
   ],
 };
-*/
 
 export type LanguageCode = "en" | "hi" | "mr";
 
