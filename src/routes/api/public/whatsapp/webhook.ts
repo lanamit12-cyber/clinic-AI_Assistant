@@ -1,0 +1,94 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { WebhookError, verifyWebhookRequest } from "@lovable.dev/webhooks-js";
+import type { Json } from "@/integrations/supabase/types";
+
+type WhatsAppPayload = {
+  entry?: Array<{
+    changes?: Array<{
+      value?: {
+        messages?: Array<{ id?: string; from?: string; type?: string; text?: { body?: string } }>;
+        statuses?: Array<{ id?: string; status?: string; recipient_id?: string; errors?: unknown[] }>;
+      };
+    }>;
+  }>;
+};
+
+export const Route = createFileRoute("/api/public/whatsapp/webhook")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const secret = process.env["WHATSAPP_API_KEY"];
+        if (!secret) return Response.json({ error: "WhatsApp is not connected" }, { status: 503 });
+
+        let payload: WhatsAppPayload;
+        try {
+          const verified = await verifyWebhookRequest({ req: request, secret, maxBodyBytes: 4 * 1024 * 1024 });
+          payload = verified.payload as WhatsAppPayload;
+        } catch (error) {
+          if (error instanceof WebhookError) return new Response("Unauthorized", { status: 401 });
+          throw error;
+        }
+
+        const deliveryId = request.headers.get("X-Lovable-Delivery") ?? "";
+        const event = request.headers.get("X-Lovable-Event") ?? "";
+        if (!deliveryId || !event) return Response.json({ error: "Missing delivery headers" }, { status: 400 });
+
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { error: deliveryError } = await supabaseAdmin.from("whatsapp_webhook_events").insert({
+          delivery_id: deliveryId,
+          event,
+          payload: payload as Json,
+        });
+        if (deliveryError?.code === "23505") return Response.json({ ok: true, duplicate: true });
+        if (deliveryError) throw new Error(deliveryError.message);
+
+        try {
+          const value = payload.entry?.[0]?.changes?.[0]?.value;
+          for (const status of value?.statuses ?? []) {
+            if (!status.id || !status.status) continue;
+            await supabaseAdmin.from("whatsapp_messages").update({ status: status.status }).eq("provider_message_id", status.id);
+          }
+
+          if (event === "whatsapp.message") {
+            const { handleWhatsAppText, sendWhatsAppText } = await import("@/lib/whatsapp.server");
+            for (const message of value?.messages ?? []) {
+              if (!message.id || !message.from || message.type !== "text" || !message.text?.body) continue;
+              const { error: inboundError } = await supabaseAdmin.from("whatsapp_messages").insert({
+                provider_message_id: message.id,
+                phone: message.from,
+                direction: "inbound",
+                status: "received",
+                body: message.text.body,
+              });
+              if (inboundError?.code === "23505") continue;
+              if (inboundError) throw new Error(inboundError.message);
+
+              const reply = await handleWhatsAppText(message.from, message.text.body);
+              const outboundId = await sendWhatsAppText(message.from, reply);
+              if (outboundId) {
+                await supabaseAdmin.from("whatsapp_messages").insert({
+                  provider_message_id: outboundId,
+                  phone: message.from,
+                  direction: "outbound",
+                  status: "sent",
+                  body: reply,
+                });
+              }
+            }
+          }
+
+          await supabaseAdmin
+            .from("whatsapp_webhook_events")
+            .update({ processed_at: new Date().toISOString(), error: null })
+            .eq("delivery_id", deliveryId);
+          return Response.json({ ok: true });
+        } catch (error) {
+          const message = error instanceof Error ? error.message : "WhatsApp processing failed";
+          console.error("WhatsApp webhook processing failed", error);
+          await supabaseAdmin.from("whatsapp_webhook_events").update({ error: message }).eq("delivery_id", deliveryId);
+          return Response.json({ ok: false, error: message }, { status: 500 });
+        }
+      },
+    },
+  },
+});

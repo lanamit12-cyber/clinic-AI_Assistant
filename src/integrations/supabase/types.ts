@@ -327,6 +327,93 @@ export type Database = {
         }
         Relationships: []
       }
+      whatsapp_messages: {
+        Row: {
+          body: string | null
+          created_at: string
+          direction: string
+          id: string
+          phone: string
+          provider_message_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          direction: string
+          id?: string
+          phone: string
+          provider_message_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          direction?: string
+          id?: string
+          phone?: string
+          provider_message_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      whatsapp_sessions: {
+        Row: {
+          booking_data: Json
+          language: string
+          phone: string
+          state: string
+          updated_at: string
+        }
+        Insert: {
+          booking_data?: Json
+          language?: string
+          phone: string
+          state?: string
+          updated_at?: string
+        }
+        Update: {
+          booking_data?: Json
+          language?: string
+          phone?: string
+          state?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      whatsapp_webhook_events: {
+        Row: {
+          delivery_id: string
+          error: string | null
+          event: string
+          id: string
+          payload: Json
+          processed_at: string | null
+          received_at: string
+        }
+        Insert: {
+          delivery_id: string
+          error?: string | null
+          event: string
+          id?: string
+          payload: Json
+          processed_at?: string | null
+          received_at?: string
+        }
+        Update: {
+          delivery_id?: string
+          error?: string | null
+          event?: string
+          id?: string
+          payload?: Json
+          processed_at?: string | null
+          received_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
