@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { WebhookError, verifyWebhookRequest } from "@lovable.dev/webhooks-js";
+import type { Json } from "@/integrations/supabase/types";
 
 type WhatsAppPayload = {
   entry?: Array<{
@@ -36,7 +37,7 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
         const { error: deliveryError } = await supabaseAdmin.from("whatsapp_webhook_events").insert({
           delivery_id: deliveryId,
           event,
-          payload,
+          payload: payload as Json,
         });
         if (deliveryError?.code === "23505") return Response.json({ ok: true, duplicate: true });
         if (deliveryError) throw new Error(deliveryError.message);

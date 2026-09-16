@@ -167,7 +167,9 @@ export async function handleWhatsAppText(phone: string, incomingText: string): P
     if (!doctor || !session.booking_data.date) return copy.date;
     const slots = (await slotAvailability(session.booking_data.date, doctor.id)).filter((slot) => slot.available);
     if (!slots.length) {
-      await saveSession({ ...session, state: "awaiting_date", booking_data: { full_name: session.booking_data.full_name } });
+      const resetBooking: BookingData = {};
+      if (session.booking_data.full_name) resetBooking.full_name = session.booking_data.full_name;
+      await saveSession({ ...session, state: "awaiting_date", booking_data: resetBooking });
       return `${copy.noSlots}\n${copy.date}`;
     }
     await saveSession({
