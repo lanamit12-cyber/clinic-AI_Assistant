@@ -6,10 +6,12 @@ import { Calendar, Users, Stethoscope, ClipboardList } from "lucide-react";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "SmileCare Dental Clinic — Book a Dental Appointment" },
-      { name: "description", content: "Book a 30-minute dental appointment online, or just talk to our assistant in Marathi, Hindi or English." },
-      { property: "og:title", content: "SmileCare Dental Clinic — Book a Dental Appointment" },
-      { property: "og:description", content: "Book a 30-minute dental appointment online, or just talk to our assistant in Marathi, Hindi or English." },
+      { title: "GlowCare Skin Clinic — Book a Skin Consultation" },
+      { name: "description", content: "Book a GlowCare skin consultation online in Marathi, Hindi, or English." },
+      { property: "og:title", content: "GlowCare Skin Clinic — Book a Skin Consultation" },
+      { property: "og:description", content: "Book a GlowCare skin consultation online in Marathi, Hindi, or English." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: HomePage,
@@ -21,10 +23,10 @@ function HomePage() {
       <section className="relative overflow-hidden bg-gradient-to-b from-primary/5 to-background py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8 text-center">
           <div className="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-sm font-medium text-primary mb-6">
-            Modern dental care
+            Modern skin care
           </div>
           <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-            Book your dental visit in seconds
+            Book your skin consultation in seconds
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
             Pick a time yourself, or simply speak to our booking assistant in Marathi, Hindi or English — she books it for you and reminds you before your visit.
@@ -34,7 +36,7 @@ function HomePage() {
               <Link to="/book">Book an appointment</Link>
             </Button>
             <Button asChild variant="outline" size="lg">
-              <Link to="/auth">Clinic staff sign in</Link>
+              <Link to="/auth/receptionist">Clinic staff sign in</Link>
             </Button>
           </div>
         </div>

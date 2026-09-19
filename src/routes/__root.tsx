@@ -9,14 +9,17 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu, Stethoscope } from "lucide-react";
+import { Menu, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { getMyAccess } from "@/lib/clinic.functions";
+import type { ClinicRole } from "@/lib/access";
 
 function NotFoundComponent() {
   return (
@@ -83,11 +86,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "SmileCare Dental Clinic — Book Your Dental Appointment" },
-      { name: "description", content: "Modern clinic management for appointments, patients, and doctors." },
-      { name: "author", content: "SmileCare Dental Clinic" },
-      { property: "og:title", content: "SmileCare Dental Clinic" },
-      { property: "og:description", content: "Modern clinic management for appointments, patients, and doctors." },
+      { title: "GlowCare Skin Clinic" },
+      { name: "description", content: "GlowCare appointment booking and secure clinic management." },
+      { name: "author", content: "GlowCare Skin Clinic" },
+      { property: "og:title", content: "GlowCare Skin Clinic" },
+      { property: "og:description", content: "GlowCare appointment booking and secure clinic management." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@ClinicAssistant" },
@@ -137,19 +140,25 @@ function RootComponent() {
   );
 }
 
-const navItems = [
-  { label: "Dashboard", to: "/dashboard" },
-  { label: "Patients", to: "/patients" },
-  { label: "Appointments", to: "/appointments" },
-  { label: "Doctors", to: "/doctors" },
-  { label: "Reminders", to: "/reminders" },
-  { label: "Exports", to: "/exports" },
-
+const navItems: Array<{ label: string; to: "/dashboard" | "/patients" | "/appointments" | "/doctors" | "/reminders" | "/exports" | "/my-appointments"; roles: ClinicRole[] }> = [
+  { label: "Dashboard", to: "/dashboard", roles: ["admin", "staff", "doctor", "receptionist"] },
+  { label: "My appointments", to: "/my-appointments", roles: ["patient"] },
+  { label: "Patients", to: "/patients", roles: ["admin", "staff", "doctor", "receptionist"] },
+  { label: "Appointments", to: "/appointments", roles: ["admin", "staff", "doctor", "receptionist"] },
+  { label: "Doctors", to: "/doctors", roles: ["admin"] },
+  { label: "Reminders", to: "/reminders", roles: ["admin", "staff", "receptionist"] },
+  { label: "Exports", to: "/exports", roles: ["admin", "staff", "receptionist"] },
 ];
 
 function Header() {
   const [session, setSession] = useState<unknown>(null);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { queryClient } = Route.useRouteContext();
+  const accessQuery = useQuery({
+    queryKey: ["my-access"],
+    queryFn: () => getMyAccess(),
+    enabled: Boolean(session),
+  });
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -161,18 +170,27 @@ function Header() {
 
   const isAuthPage = pathname === "/auth";
   const isAuthenticated = !!session;
+  const roles = accessQuery.data?.roles ?? [];
+  const visibleNavItems = navItems.filter((item) => item.roles.some((role) => roles.includes(role)));
+
+  async function handleSignOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    window.location.replace("/auth");
+  }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-card/80 backdrop-blur">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 lg:px-8">
         <Link to="/" className="flex items-center gap-2 text-primary">
-          <Stethoscope className="h-6 w-6" />
-          <span className="text-lg font-semibold tracking-tight">SmileCare Dental Clinic</span>
+          <Sparkles className="h-6 w-6" />
+          <span className="text-lg font-semibold tracking-tight">GlowCare Skin Clinic</span>
         </Link>
 
         {isAuthenticated && (
           <nav className="hidden md:flex items-center gap-1">
-            {navItems.map((item) => (
+            {visibleNavItems.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
@@ -190,7 +208,7 @@ function Header() {
             <Link to="/book">Book appointment</Link>
           </Button>
           {isAuthenticated ? (
-            <Button variant="ghost" size="sm" onClick={() => supabase.auth.signOut().then(() => window.location.href = "/")}>
+             <Button variant="ghost" size="sm" onClick={handleSignOut}>
               Sign out
             </Button>
           ) : !isAuthPage ? (
@@ -208,7 +226,7 @@ function Header() {
               </SheetTrigger>
               <SheetContent side="right" className="w-64">
                 <nav className="flex flex-col gap-2 mt-6">
-                  {navItems.map((item) => (
+                  {visibleNavItems.map((item) => (
                     <Link
                       key={item.to}
                       to={item.to}
@@ -231,7 +249,7 @@ function Footer() {
   return (
     <footer className="border-t border-border/60 bg-card py-6">
       <div className="container mx-auto px-4 lg:px-8 text-center text-sm text-muted-foreground">
-        SmileCare Dental Clinic &mdash; Gentle, modern dental care.
+        GlowCare Skin Clinic &mdash; Thoughtful, modern skin care.
       </div>
     </footer>
   );
