@@ -12,6 +12,8 @@ export const Route = createFileRoute("/_authenticated/patients/$id")({
       { name: "description", content: "View patient details, appointments, prescriptions, and invoices." },
       { property: "og:title", content: "Patient details — Clinic Assistant" },
       { property: "og:description", content: "View patient details, appointments, prescriptions, and invoices." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   loader: async ({ context, params }) => {

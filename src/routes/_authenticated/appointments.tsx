@@ -11,6 +11,7 @@ import {
   getAppointments,
   getPatients,
   getDoctors,
+  getMyAccess,
   createAppointment,
   updateAppointmentStatus,
 } from "@/lib/clinic.functions";
@@ -25,6 +26,8 @@ export const Route = createFileRoute("/_authenticated/appointments")({
       { name: "description", content: "Schedule, attend and export clinic appointments." },
       { property: "og:title", content: "Appointments — Clinic Assistant" },
       { property: "og:description", content: "Schedule, attend and export clinic appointments." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   loader: async ({ context }) => {
@@ -48,6 +51,8 @@ function AppointmentsPage() {
   const [filter, setFilter] = useState<"all" | "scheduled" | "completed" | "cancelled">("all");
   const [search, setSearch] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const { data: access } = useSuspenseQuery({ queryKey: ["my-access"], queryFn: () => getMyAccess() });
+  const isDoctor = access.roles.includes("doctor");
 
   const visible = useMemo(() => {
     return (appointments as any[]).filter((a) => {
@@ -127,10 +132,10 @@ function AppointmentsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={exportExcel}>
+          {!isDoctor && <Button variant="outline" onClick={exportExcel}>
             <Download className="mr-2 h-4 w-4" /> Export to Excel
-          </Button>
-          <Dialog open={open} onOpenChange={setOpen}>
+          </Button>}
+          {!isDoctor && <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button>
                 <Plus className="mr-2 h-4 w-4" /> New appointment
@@ -178,7 +183,7 @@ function AppointmentsPage() {
                 <Button type="submit" className="w-full">Schedule</Button>
               </form>
             </DialogContent>
-          </Dialog>
+          </Dialog>}
         </div>
       </div>
 

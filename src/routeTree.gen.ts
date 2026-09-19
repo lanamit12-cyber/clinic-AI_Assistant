@@ -20,6 +20,8 @@ import { Route as AuthenticatedExportsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedMyAppointmentsRouteImport } from './routes/_authenticated/my-appointments'
 import { Route as AuthenticatedPatientsRouteImport } from './routes/_authenticated/patients'
 import { Route as AuthenticatedRemindersRouteImport } from './routes/_authenticated/reminders'
+import { Route as AuthDoctorRouteImport } from './routes/auth.doctor'
+import { Route as AuthReceptionistRouteImport } from './routes/auth.receptionist'
 import { Route as AuthenticatedPatientsIdRouteImport } from './routes/_authenticated/patients.$id'
 import { Route as ApiPublicHooksExportAppointmentsRouteImport } from './routes/api/public/hooks/export-appointments'
 import { Route as ApiPublicHooksSendRemindersRouteImport } from './routes/api/public/hooks/send-reminders'
@@ -81,6 +83,16 @@ const AuthenticatedRemindersRoute = AuthenticatedRemindersRouteImport.update({
   path: '/reminders',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthDoctorRoute = AuthDoctorRouteImport.update({
+  id: '/doctor',
+  path: '/doctor',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthReceptionistRoute = AuthReceptionistRouteImport.update({
+  id: '/receptionist',
+  path: '/receptionist',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthenticatedPatientsIdRoute = AuthenticatedPatientsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -107,7 +119,7 @@ const ApiPublicWhatsappWebhookRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
+  '/auth': typeof AuthRouteWithChildren
   '/book': typeof BookRoute
   '/appointments': typeof AuthenticatedAppointmentsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -116,6 +128,8 @@ export interface FileRoutesByFullPath {
   '/my-appointments': typeof AuthenticatedMyAppointmentsRoute
   '/patients': typeof AuthenticatedPatientsRouteWithChildren
   '/reminders': typeof AuthenticatedRemindersRoute
+  '/auth/doctor': typeof AuthDoctorRoute
+  '/auth/receptionist': typeof AuthReceptionistRoute
   '/patients/$id': typeof AuthenticatedPatientsIdRoute
   '/api/public/hooks/export-appointments': typeof ApiPublicHooksExportAppointmentsRoute
   '/api/public/hooks/send-reminders': typeof ApiPublicHooksSendRemindersRoute
@@ -123,7 +137,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
+  '/auth': typeof AuthRouteWithChildren
   '/book': typeof BookRoute
   '/appointments': typeof AuthenticatedAppointmentsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -132,6 +146,8 @@ export interface FileRoutesByTo {
   '/my-appointments': typeof AuthenticatedMyAppointmentsRoute
   '/patients': typeof AuthenticatedPatientsRouteWithChildren
   '/reminders': typeof AuthenticatedRemindersRoute
+  '/auth/doctor': typeof AuthDoctorRoute
+  '/auth/receptionist': typeof AuthReceptionistRoute
   '/patients/$id': typeof AuthenticatedPatientsIdRoute
   '/api/public/hooks/export-appointments': typeof ApiPublicHooksExportAppointmentsRoute
   '/api/public/hooks/send-reminders': typeof ApiPublicHooksSendRemindersRoute
@@ -141,7 +157,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
-  '/auth': typeof AuthRoute
+  '/auth': typeof AuthRouteWithChildren
   '/book': typeof BookRoute
   '/_authenticated/appointments': typeof AuthenticatedAppointmentsRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
@@ -150,6 +166,8 @@ export interface FileRoutesById {
   '/_authenticated/my-appointments': typeof AuthenticatedMyAppointmentsRoute
   '/_authenticated/patients': typeof AuthenticatedPatientsRouteWithChildren
   '/_authenticated/reminders': typeof AuthenticatedRemindersRoute
+  '/auth/doctor': typeof AuthDoctorRoute
+  '/auth/receptionist': typeof AuthReceptionistRoute
   '/_authenticated/patients/$id': typeof AuthenticatedPatientsIdRoute
   '/api/public/hooks/export-appointments': typeof ApiPublicHooksExportAppointmentsRoute
   '/api/public/hooks/send-reminders': typeof ApiPublicHooksSendRemindersRoute
@@ -168,6 +186,8 @@ export interface FileRouteTypes {
     | '/my-appointments'
     | '/patients'
     | '/reminders'
+    | '/auth/doctor'
+    | '/auth/receptionist'
     | '/patients/$id'
     | '/api/public/hooks/export-appointments'
     | '/api/public/hooks/send-reminders'
@@ -184,6 +204,8 @@ export interface FileRouteTypes {
     | '/my-appointments'
     | '/patients'
     | '/reminders'
+    | '/auth/doctor'
+    | '/auth/receptionist'
     | '/patients/$id'
     | '/api/public/hooks/export-appointments'
     | '/api/public/hooks/send-reminders'
@@ -201,6 +223,8 @@ export interface FileRouteTypes {
     | '/_authenticated/my-appointments'
     | '/_authenticated/patients'
     | '/_authenticated/reminders'
+    | '/auth/doctor'
+    | '/auth/receptionist'
     | '/_authenticated/patients/$id'
     | '/api/public/hooks/export-appointments'
     | '/api/public/hooks/send-reminders'
@@ -210,7 +234,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
-  AuthRoute: typeof AuthRoute
+  AuthRoute: typeof AuthRouteWithChildren
   BookRoute: typeof BookRoute
   ApiPublicHooksExportAppointmentsRoute: typeof ApiPublicHooksExportAppointmentsRoute
   ApiPublicHooksSendRemindersRoute: typeof ApiPublicHooksSendRemindersRoute
@@ -296,6 +320,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRemindersRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/auth/doctor': {
+      id: '/auth/doctor'
+      path: '/doctor'
+      fullPath: '/auth/doctor'
+      preLoaderRoute: typeof AuthDoctorRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/auth/receptionist': {
+      id: '/auth/receptionist'
+      path: '/receptionist'
+      fullPath: '/auth/receptionist'
+      preLoaderRoute: typeof AuthReceptionistRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_authenticated/patients/$id': {
       id: '/_authenticated/patients/$id'
       path: '/$id'
@@ -364,10 +402,22 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
   AuthenticatedRouteChildren,
 )
 
+interface AuthRouteChildren {
+  AuthDoctorRoute: typeof AuthDoctorRoute
+  AuthReceptionistRoute: typeof AuthReceptionistRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthDoctorRoute: AuthDoctorRoute,
+  AuthReceptionistRoute: AuthReceptionistRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
-  AuthRoute: AuthRoute,
+  AuthRoute: AuthRouteWithChildren,
   BookRoute: BookRoute,
   ApiPublicHooksExportAppointmentsRoute: ApiPublicHooksExportAppointmentsRoute,
   ApiPublicHooksSendRemindersRoute: ApiPublicHooksSendRemindersRoute,

@@ -12,6 +12,8 @@ export const Route = createFileRoute("/_authenticated/exports")({
       { name: "description", content: "Download automatically generated daily Excel exports of all clinic appointments." },
       { property: "og:title", content: "Appointment Exports — Clinic Assistant" },
       { property: "og:description", content: "Download automatically generated daily Excel exports of all clinic appointments." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ExportsPage,

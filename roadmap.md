@@ -12,6 +12,10 @@
 - [ ] Per-doctor daily appointment list on the dashboard
 - [ ] Email notification to the doctor when a patient books or cancels
 - [ ] Separate doctor vs receptionist access levels
+  - [ ] Add role-specific staff sign-in screens
+  - [ ] Scope doctor patients and appointments
+  - [ ] Restrict pages and navigation by role
+  - [ ] Verify both roles end to end
 - [ ] WhatsApp Business bot for patient questions and direct appointment booking into live GlowCare records
 - [ ] Full signed-in patient booking test against live GlowCare records
 - [ ] Resolve Twilio 8001 authentication error and verify messaging credentials
