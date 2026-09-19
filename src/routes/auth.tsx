@@ -1,10 +1,11 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Stethoscope, UserRoundCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -15,6 +16,8 @@ export const Route = createFileRoute("/auth")({
       { name: "description", content: "Sign in or create an account for Clinic Assistant." },
       { property: "og:title", content: "Sign in — Clinic Assistant" },
       { property: "og:description", content: "Sign in or create an account for Clinic Assistant." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AuthPage,
@@ -33,7 +36,6 @@ async function landingRoute(): Promise<"/dashboard" | "/my-appointments"> {
 function AuthPage() {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
-  const [accountType, setAccountType] = useState<"patient" | "staff">("patient");
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
@@ -71,7 +73,7 @@ function AuthPage() {
       password,
       options: {
         emailRedirectTo: window.location.origin,
-        data: { full_name: fullName, phone, account_type: accountType },
+        data: { full_name: fullName, phone, account_type: "patient" },
       },
     });
     setIsLoading(false);
@@ -86,8 +88,8 @@ function AuthPage() {
     <div className="flex flex-1 items-center justify-center px-4 py-12">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Welcome to Clinic Assistant</CardTitle>
-          <CardDescription>Sign in to your clinic account or create a new one.</CardDescription>
+          <CardTitle className="text-2xl">Patient account</CardTitle>
+          <CardDescription>Sign in to book and manage your GlowCare appointments.</CardDescription>
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="signin">
@@ -113,21 +115,6 @@ function AuthPage() {
             <TabsContent value="signup">
               <form onSubmit={handleSignUp} className="space-y-4">
                 <div className="space-y-2">
-                  <Label>I am a</Label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(["patient", "staff"] as const).map((type) => (
-                      <Button
-                        key={type}
-                        type="button"
-                        variant={accountType === type ? "default" : "outline"}
-                        onClick={() => setAccountType(type)}
-                      >
-                        {type === "patient" ? "Patient" : "Clinic staff"}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-                <div className="space-y-2">
                   <Label htmlFor="signup-name">Full name</Label>
                   <Input id="signup-name" name="fullName" type="text" required />
                 </div>
@@ -149,6 +136,17 @@ function AuthPage() {
               </form>
             </TabsContent>
           </Tabs>
+          <div className="mt-6 border-t border-border pt-5">
+            <p className="mb-3 text-center text-sm font-medium text-muted-foreground">Clinic staff</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button asChild variant="outline">
+                <Link to="/auth/doctor"><Stethoscope className="mr-2 h-4 w-4" />Doctor</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link to="/auth/receptionist"><UserRoundCheck className="mr-2 h-4 w-4" />Receptionist</Link>
+              </Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>

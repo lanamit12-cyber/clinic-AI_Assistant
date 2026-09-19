@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { getPatients, createPatient } from "@/lib/clinic.functions";
+import { getPatients, createPatient, getMyAccess } from "@/lib/clinic.functions";
 import { Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -17,6 +17,8 @@ export const Route = createFileRoute("/_authenticated/patients")({
       { name: "description", content: "Manage clinic patients and their records." },
       { property: "og:title", content: "Patients — Clinic Assistant" },
       { property: "og:description", content: "Manage clinic patients and their records." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   loader: async ({ context }) => {
@@ -35,6 +37,8 @@ function PatientsPage() {
   });
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
+  const { data: access } = useSuspenseQuery({ queryKey: ["my-access"], queryFn: () => getMyAccess() });
+  const canCreate = access.roles.some((role) => ["admin", "staff", "receptionist"].includes(role));
 
   const filtered = data.filter((p: any) =>
     p.full_name.toLowerCase().includes(search.toLowerCase()) ||
@@ -69,7 +73,7 @@ function PatientsPage() {
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Patients</h1>
           <p className="text-muted-foreground">View and manage patient records.</p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
+        {canCreate && <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button>
               <Plus className="mr-2 h-4 w-4" /> Add patient
@@ -109,7 +113,7 @@ function PatientsPage() {
               <Button type="submit" className="w-full">Create patient</Button>
             </form>
           </DialogContent>
-        </Dialog>
+        </Dialog>}
       </div>
 
       <Card>

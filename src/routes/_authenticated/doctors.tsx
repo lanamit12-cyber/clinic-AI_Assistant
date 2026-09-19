@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { getDoctors, createDoctor } from "@/lib/clinic.functions";
+import { getDoctors, createDoctor, getMyAccess } from "@/lib/clinic.functions";
 import { Plus, Stethoscope } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -17,6 +17,8 @@ export const Route = createFileRoute("/_authenticated/doctors")({
       { name: "description", content: "Manage clinic doctors and their specialties." },
       { property: "og:title", content: "Doctors — Clinic Assistant" },
       { property: "og:description", content: "Manage clinic doctors and their specialties." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   loader: async ({ context }) => {
@@ -34,6 +36,8 @@ function DoctorsPage() {
     queryFn: () => getDoctors(),
   });
   const [open, setOpen] = useState(false);
+  const { data: access } = useSuspenseQuery({ queryKey: ["my-access"], queryFn: () => getMyAccess() });
+  const isAdmin = access.roles.includes("admin");
 
   const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -62,7 +66,7 @@ function DoctorsPage() {
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Doctors</h1>
           <p className="text-muted-foreground">Manage doctors and their specialties.</p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
+        {isAdmin && <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button>
               <Plus className="mr-2 h-4 w-4" /> Add doctor
@@ -98,7 +102,7 @@ function DoctorsPage() {
               <Button type="submit" className="w-full">Add doctor</Button>
             </form>
           </DialogContent>
-        </Dialog>
+        </Dialog>}
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
