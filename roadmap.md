@@ -16,7 +16,7 @@
   - [ ] Scope doctor patients and appointments
   - [ ] Restrict pages and navigation by role
   - [ ] Verify both roles end to end
-- [ ] WhatsApp Business bot for patient questions and direct appointment booking into live GlowCare records
+- [x] WhatsApp Business bot for multilingual patient questions and direct appointment booking into live GlowCare records
 - [ ] Full signed-in patient booking test against live GlowCare records
 - [ ] Resolve Twilio 8001 authentication error and verify messaging credentials
 - [ ] Deploy the current working project; resume Twilio integration afterward

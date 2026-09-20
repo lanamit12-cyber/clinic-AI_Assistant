@@ -46,7 +46,11 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
           const value = payload.entry?.[0]?.changes?.[0]?.value;
           for (const status of value?.statuses ?? []) {
             if (!status.id || !status.status) continue;
-            await supabaseAdmin.from("whatsapp_messages").update({ status: status.status }).eq("provider_message_id", status.id);
+            const { error: statusError } = await supabaseAdmin
+              .from("whatsapp_messages")
+              .update({ status: status.status })
+              .eq("provider_message_id", status.id);
+            if (statusError) throw new Error(statusError.message);
           }
 
           if (event === "whatsapp.message") {
@@ -65,27 +69,32 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
 
               const reply = await handleWhatsAppText(message.from, message.text.body);
               const outboundId = await sendWhatsAppText(message.from, reply);
-              if (outboundId) {
-                await supabaseAdmin.from("whatsapp_messages").insert({
-                  provider_message_id: outboundId,
-                  phone: message.from,
-                  direction: "outbound",
-                  status: "sent",
-                  body: reply,
-                });
-              }
+              if (!outboundId) throw new Error("WhatsApp accepted the reply without returning a message ID.");
+              const { error: outboundError } = await supabaseAdmin.from("whatsapp_messages").insert({
+                provider_message_id: outboundId,
+                phone: message.from,
+                direction: "outbound",
+                status: "accepted",
+                body: reply,
+              });
+              if (outboundError) throw new Error(outboundError.message);
             }
           }
 
-          await supabaseAdmin
+          const { error: processedError } = await supabaseAdmin
             .from("whatsapp_webhook_events")
             .update({ processed_at: new Date().toISOString(), error: null })
             .eq("delivery_id", deliveryId);
+          if (processedError) throw new Error(processedError.message);
           return Response.json({ ok: true });
         } catch (error) {
           const message = error instanceof Error ? error.message : "WhatsApp processing failed";
           console.error("WhatsApp webhook processing failed", error);
-          await supabaseAdmin.from("whatsapp_webhook_events").update({ error: message }).eq("delivery_id", deliveryId);
+          const { error: processingError } = await supabaseAdmin
+            .from("whatsapp_webhook_events")
+            .update({ error: message })
+            .eq("delivery_id", deliveryId);
+          if (processingError) console.error("Could not record WhatsApp processing error", processingError);
           return Response.json({ ok: false, error: message }, { status: 500 });
         }
       },

@@ -17,6 +17,7 @@ type BookingData = {
   doctor_id?: string;
   doctor_name?: string;
   slot?: string;
+  reason?: string;
 };
 
 type Session = {
@@ -28,7 +29,7 @@ type Session = {
 
 const messages = {
   en: {
-    welcome: `Hello! I’m Siya from ${clinicConfig.name}. I can answer clinic questions or book an appointment. Reply BOOK to begin.`,
+    welcome: `Hello! I’m Siya from ${clinicConfig.name}. I can answer clinic questions or book an appointment.\n\nReply BOOK to begin. For Hindi reply HINDI. मराठीसाठी MARATHI लिहा.`,
     name: "What is the patient’s full name?",
     date: "Which date would you like? Reply TODAY, TOMORROW, or YYYY-MM-DD.",
     doctor: "Choose a doctor by replying with the number:",
@@ -37,6 +38,8 @@ const messages = {
     invalidDate: "Please send TODAY, TOMORROW, or a date as YYYY-MM-DD.",
     invalidChoice: "Please reply with one of the listed numbers.",
     noSlots: "There are no free appointments on that date. Please send another date.",
+    noDoctors: "No doctors are available right now. Please try again later.",
+    bookingFailed: "I could not complete that booking because the selected time is no longer available. Reply BOOK to try another time.",
     cancelled: "Booking cancelled. Reply BOOK whenever you want to start again.",
     help: "Reply BOOK to make an appointment, HOURS for clinic hours, TREATMENTS for services, or CANCEL to stop booking.",
   },
@@ -50,6 +53,8 @@ const messages = {
     invalidDate: "कृपया TODAY, TOMORROW या YYYY-MM-DD में तारीख़ भेजें।",
     invalidChoice: "कृपया सूची में से कोई नंबर लिखें।",
     noSlots: "उस तारीख़ पर समय उपलब्ध नहीं है। कृपया दूसरी तारीख़ भेजें।",
+    noDoctors: "अभी कोई डॉक्टर उपलब्ध नहीं है। कृपया थोड़ी देर बाद फिर कोशिश करें।",
+    bookingFailed: "चुना हुआ समय अब उपलब्ध नहीं है, इसलिए बुकिंग पूरी नहीं हुई। नया समय चुनने के लिए BOOK लिखें।",
     cancelled: "बुकिंग रद्द कर दी गई। दोबारा शुरू करने के लिए BOOK लिखें।",
     help: "अपॉइंटमेंट के लिए BOOK, समय के लिए HOURS, सेवाओं के लिए TREATMENTS या रोकने के लिए CANCEL लिखें।",
   },
@@ -63,14 +68,28 @@ const messages = {
     invalidDate: "कृपया TODAY, TOMORROW किंवा YYYY-MM-DD मध्ये तारीख पाठवा.",
     invalidChoice: "कृपया यादीतील क्रमांक लिहा.",
     noSlots: "त्या तारखेला वेळ उपलब्ध नाही. कृपया दुसरी तारीख पाठवा.",
+    noDoctors: "सध्या कोणतेही डॉक्टर उपलब्ध नाहीत. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.",
+    bookingFailed: "निवडलेली वेळ आता उपलब्ध नसल्यामुळे बुकिंग पूर्ण झाली नाही. दुसरी वेळ निवडण्यासाठी BOOK लिहा.",
     cancelled: "बुकिंग रद्द केली. पुन्हा सुरू करण्यासाठी BOOK लिहा.",
     help: "अपॉइंटमेंटसाठी BOOK, वेळेसाठी HOURS, सेवांसाठी TREATMENTS किंवा थांबण्यासाठी CANCEL लिहा.",
   },
 } as const;
 
 function detectLanguage(text: string, fallback: Language): Language {
+  const command = text.trim().toLowerCase();
+  if (/^(english|eng|en)$/.test(command)) return "en";
+  if (/^(hindi|हिंदी|हिन्दी|hi)$/.test(command)) return "hi";
+  if (/^(marathi|मराठी|mr)$/.test(command)) return "mr";
   if (!/[\u0900-\u097F]/.test(text)) return fallback;
-  return /आहे|काय|मला|हवी|करा|नमस्कार|भेट/.test(text) ? "mr" : "hi";
+  return /आहे|काय|मला|हवी|करा|नमस्कार|भेट|उद्या|वेळ|साठी|पाहिजे/.test(text) ? "mr" : "hi";
+}
+
+function isLanguageCommand(text: string) {
+  return /^(english|eng|en|hindi|हिंदी|हिन्दी|hi|marathi|मराठी|mr)$/i.test(text.trim());
+}
+
+function isBookCommand(text: string) {
+  return /^(book|booking|appointment|अपॉइंटमेंट|अपॉइंटमेंट बुक|बुक|नियुक्ति|अपॉइंटमेंट हवी|भेट बुक)$/i.test(text.trim());
 }
 
 function dateFromText(text: string): string | null {
@@ -135,10 +154,23 @@ export async function handleWhatsAppText(phone: string, incomingText: string): P
     return copy.cancelled;
   }
 
+  if (isLanguageCommand(incomingText)) {
+    await saveSession({ ...session, language: session.language });
+    if (session.state === "idle") return copy.welcome;
+    if (session.state === "awaiting_name") return copy.name;
+    if (session.state === "awaiting_date") return copy.date;
+    if (session.state === "awaiting_doctor") return `${copy.doctor}\n${(await listDoctors()).map((doctor, index) => `${index + 1}. ${doctor.full_name} — ${doctor.specialty}`).join("\n")}`;
+    if (session.state === "awaiting_slot" && session.booking_data.date && session.booking_data.doctor_id) {
+      const slots = (await slotAvailability(session.booking_data.date, session.booking_data.doctor_id)).filter((slot) => slot.available);
+      return `${copy.slot}\n${slots.map((slot, index) => `${index + 1}. ${slot.label}`).join("\n")}`;
+    }
+    return copy.reason;
+  }
+
   if (session.state === "idle") {
     const answer = clinicAnswer(incomingText, session.language);
     if (answer) return `${answer}\n\n${copy.help}`;
-    if (!/^(book|booking|appointment|अपॉइंटमेंट|बुक)$/.test(command)) return copy.welcome;
+    if (!isBookCommand(incomingText)) return copy.welcome;
     await saveSession({ ...session, state: "awaiting_name", booking_data: {} });
     return copy.name;
   }
@@ -154,7 +186,7 @@ export async function handleWhatsAppText(phone: string, incomingText: string): P
     const date = dateFromText(incomingText);
     if (!date) return copy.invalidDate;
     const doctors = await listDoctors();
-    if (!doctors.length) return "No doctors are available right now.";
+    if (!doctors.length) return copy.noDoctors;
     await saveSession({ ...session, state: "awaiting_doctor", booking_data: { ...session.booking_data, date } });
     return `${copy.doctor}\n${doctors.map((doctor, index) => `${index + 1}. ${doctor.full_name} — ${doctor.specialty}`).join("\n")}`;
   }
@@ -198,20 +230,30 @@ export async function handleWhatsAppText(phone: string, incomingText: string): P
     return copy.help;
   }
 
-  const result = await bookSlot({
-    full_name: booking.full_name,
-    phone: phone.startsWith("+") ? phone : `+${phone}`,
-    date: booking.date,
-    doctor_id: booking.doctor_id,
-    slot: booking.slot,
-    notes: incomingText.trim().slice(0, 500),
-  });
+  const reason = incomingText.trim().slice(0, 500);
+  if (reason.length < 2) return copy.reason;
+
+  let result: Awaited<ReturnType<typeof bookSlot>>;
+  try {
+    result = await bookSlot({
+      full_name: booking.full_name,
+      phone: phone.startsWith("+") ? phone : `+${phone}`,
+      date: booking.date,
+      doctor_id: booking.doctor_id,
+      slot: booking.slot,
+      notes: reason,
+    });
+  } catch (error) {
+    await saveSession({ ...session, state: "idle", booking_data: {} });
+    if (error instanceof Error && /already booked|outside clinic hours/i.test(error.message)) return copy.bookingFailed;
+    throw error;
+  }
   await saveSession({ ...session, state: "idle", booking_data: {} });
   return session.language === "mr"
-    ? `अपॉइंटमेंट निश्चित झाली: ${result.date}, ${result.time}, ${result.doctor}. GlowCare मध्ये भेटू!`
+    ? `✅ अपॉइंटमेंट निश्चित झाली\n\nतारीख: ${result.date}\nवेळ: ${result.time}\nडॉक्टर: ${result.doctor}\nकारण: ${reason}\nबुकिंग क्रमांक: ${result.id.slice(0, 8).toUpperCase()}\n\nGlowCare मध्ये भेटू!`
     : session.language === "hi"
-      ? `अपॉइंटमेंट पक्की हो गई: ${result.date}, ${result.time}, ${result.doctor}. GlowCare में मिलते हैं!`
-      : `Appointment confirmed for ${result.date} at ${result.time} with ${result.doctor}. See you at GlowCare!`;
+      ? `✅ अपॉइंटमेंट पक्की हो गई\n\nतारीख़: ${result.date}\nसमय: ${result.time}\nडॉक्टर: ${result.doctor}\nकारण: ${reason}\nबुकिंग नंबर: ${result.id.slice(0, 8).toUpperCase()}\n\nGlowCare में मिलते हैं!`
+      : `✅ Appointment confirmed\n\nDate: ${result.date}\nTime: ${result.time}\nDoctor: ${result.doctor}\nPurpose: ${reason}\nBooking ID: ${result.id.slice(0, 8).toUpperCase()}\n\nSee you at GlowCare!`;
 }
 
 export async function sendWhatsAppText(phone: string, body: string) {
