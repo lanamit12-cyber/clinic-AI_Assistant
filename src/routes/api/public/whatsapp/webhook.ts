@@ -67,6 +67,14 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
               if (inboundError?.code === "23505") continue;
               if (inboundError) throw new Error(inboundError.message);
 
+              const { data: session, error: sessionError } = await supabaseAdmin
+                .from("whatsapp_sessions")
+                .select("manual_mode")
+                .eq("phone", message.from)
+                .maybeSingle();
+              if (sessionError) throw new Error(sessionError.message);
+              if (session?.manual_mode) continue;
+
               const reply = await handleWhatsAppText(message.from, message.text.body);
               const outboundId = await sendWhatsAppText(message.from, reply);
               if (!outboundId) throw new Error("WhatsApp accepted the reply without returning a message ID.");
