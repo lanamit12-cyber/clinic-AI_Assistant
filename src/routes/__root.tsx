@@ -140,13 +140,14 @@ function RootComponent() {
   );
 }
 
-const navItems: Array<{ label: string; to: "/dashboard" | "/patients" | "/appointments" | "/doctors" | "/reminders" | "/exports" | "/my-appointments"; roles: ClinicRole[] }> = [
+const navItems: Array<{ label: string; to: "/dashboard" | "/patients" | "/appointments" | "/doctors" | "/reminders" | "/exports" | "/inbox" | "/my-appointments"; roles: ClinicRole[] }> = [
   { label: "Dashboard", to: "/dashboard", roles: ["admin", "staff", "doctor", "receptionist"] },
   { label: "My appointments", to: "/my-appointments", roles: ["patient"] },
   { label: "Patients", to: "/patients", roles: ["admin", "staff", "doctor", "receptionist"] },
   { label: "Appointments", to: "/appointments", roles: ["admin", "staff", "doctor", "receptionist"] },
   { label: "Doctors", to: "/doctors", roles: ["admin"] },
   { label: "Reminders", to: "/reminders", roles: ["admin", "staff", "receptionist"] },
+  { label: "Inbox", to: "/inbox", roles: ["admin", "staff", "receptionist"] },
   { label: "Exports", to: "/exports", roles: ["admin", "staff", "receptionist"] },
 ];
 

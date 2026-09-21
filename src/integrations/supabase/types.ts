@@ -335,6 +335,7 @@ export type Database = {
           id: string
           phone: string
           provider_message_id: string
+          read_at: string | null
           status: string
           updated_at: string
         }
@@ -345,6 +346,7 @@ export type Database = {
           id?: string
           phone: string
           provider_message_id: string
+          read_at?: string | null
           status?: string
           updated_at?: string
         }
@@ -355,6 +357,7 @@ export type Database = {
           id?: string
           phone?: string
           provider_message_id?: string
+          read_at?: string | null
           status?: string
           updated_at?: string
         }
@@ -364,6 +367,7 @@ export type Database = {
         Row: {
           booking_data: Json
           language: string
+          manual_mode: boolean
           phone: string
           state: string
           updated_at: string
@@ -371,6 +375,7 @@ export type Database = {
         Insert: {
           booking_data?: Json
           language?: string
+          manual_mode?: boolean
           phone: string
           state?: string
           updated_at?: string
@@ -378,6 +383,7 @@ export type Database = {
         Update: {
           booking_data?: Json
           language?: string
+          manual_mode?: boolean
           phone?: string
           state?: string
           updated_at?: string
