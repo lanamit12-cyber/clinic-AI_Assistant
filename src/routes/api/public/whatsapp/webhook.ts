@@ -55,7 +55,7 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
           if (existingError) throw new Error(existingError.message);
           if (existingDelivery.processed_at) return Response.json({ ok: true, duplicate: true });
         }
-        if (deliveryError) throw new Error(deliveryError.message);
+        if (deliveryError && deliveryError.code !== "23505") throw new Error(deliveryError.message);
 
         try {
           const value = payload.entry?.[0]?.changes?.[0]?.value;
