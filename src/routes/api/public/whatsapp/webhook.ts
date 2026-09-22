@@ -6,7 +6,14 @@ type WhatsAppPayload = {
   entry?: Array<{
     changes?: Array<{
       value?: {
-        messages?: Array<{ id?: string; from?: string; type?: string; text?: { body?: string } }>;
+        messages?: Array<{
+          id?: string;
+          from?: string;
+          type?: string;
+          text?: { body?: string };
+          button?: { text?: string };
+          interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } };
+        }>;
         statuses?: Array<{ id?: string; status?: string; recipient_id?: string; errors?: unknown[] }>;
       };
     }>;
@@ -39,8 +46,16 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
           event,
           payload: payload as Json,
         });
-        if (deliveryError?.code === "23505") return Response.json({ ok: true, duplicate: true });
-        if (deliveryError) throw new Error(deliveryError.message);
+        if (deliveryError?.code === "23505") {
+          const { data: existingDelivery, error: existingError } = await supabaseAdmin
+            .from("whatsapp_webhook_events")
+            .select("processed_at")
+            .eq("delivery_id", deliveryId)
+            .single();
+          if (existingError) throw new Error(existingError.message);
+          if (existingDelivery.processed_at) return Response.json({ ok: true, duplicate: true });
+        }
+        if (deliveryError && deliveryError.code !== "23505") throw new Error(deliveryError.message);
 
         try {
           const value = payload.entry?.[0]?.changes?.[0]?.value;
@@ -56,16 +71,23 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
           if (event === "whatsapp.message") {
             const { handleWhatsAppText, sendWhatsAppText } = await import("@/lib/whatsapp.server");
             for (const message of value?.messages ?? []) {
-              if (!message.id || !message.from || message.type !== "text" || !message.text?.body) continue;
+              if (!message.id || !message.from) continue;
+              const incomingBody = message.text?.body
+                ?? message.button?.text
+                ?? message.interactive?.button_reply?.title
+                ?? message.interactive?.list_reply?.title
+                ?? `[${message.type ?? "unsupported"} message]`;
               const { error: inboundError } = await supabaseAdmin.from("whatsapp_messages").insert({
                 provider_message_id: message.id,
                 phone: message.from,
                 direction: "inbound",
                 status: "received",
-                body: message.text.body,
+                body: incomingBody,
               });
               if (inboundError?.code === "23505") continue;
               if (inboundError) throw new Error(inboundError.message);
+
+              if (message.type !== "text" && message.type !== "button" && message.type !== "interactive") continue;
 
               const { data: session, error: sessionError } = await supabaseAdmin
                 .from("whatsapp_sessions")
@@ -75,7 +97,7 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
               if (sessionError) throw new Error(sessionError.message);
               if (session?.manual_mode) continue;
 
-              const reply = await handleWhatsAppText(message.from, message.text.body);
+              const reply = await handleWhatsAppText(message.from, incomingBody);
               const outboundId = await sendWhatsAppText(message.from, reply);
               if (!outboundId) throw new Error("WhatsApp accepted the reply without returning a message ID.");
               const { error: outboundError } = await supabaseAdmin.from("whatsapp_messages").insert({
