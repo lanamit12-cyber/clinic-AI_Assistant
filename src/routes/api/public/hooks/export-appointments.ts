@@ -14,7 +14,7 @@ export const Route = createFileRoute("/api/public/hooks/export-appointments")({
 
         try {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          const XLSX = await import("xlsx");
+          const { default: ExcelJS } = await import("exceljs");
 
           const { data: appointments, error } = await supabaseAdmin
             .from("appointments")
@@ -32,11 +32,14 @@ export const Route = createFileRoute("/api/public/hooks/export-appointments")({
             Notes: a.notes ?? "",
           }));
 
-          const sheet = XLSX.utils.json_to_sheet(rows);
-          sheet["!cols"] = [{ wch: 25 }, { wch: 25 }, { wch: 20 }, { wch: 22 }, { wch: 12 }, { wch: 10 }, { wch: 40 }];
-          const workbook = XLSX.utils.book_new();
-          XLSX.utils.book_append_sheet(workbook, sheet, "Appointments");
-          const buffer = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }) as Buffer;
+          const workbook = new ExcelJS.Workbook();
+          const sheet = workbook.addWorksheet("Appointments");
+          const columnWidths = [25, 25, 20, 22, 12, 10, 40];
+          sheet.columns = Object.keys(rows[0] ?? {
+            Patient: "", Doctor: "", Specialty: "", "Date & Time": "", Status: "", Attended: "", Notes: "",
+          }).map((header, index) => ({ header, key: header, width: columnWidths[index] ?? 20 }));
+          rows.forEach((row) => sheet.addRow(row));
+          const buffer = await workbook.xlsx.writeBuffer();
 
           const dateStr = new Date().toISOString().split("T")[0];
           const path = `appointments-${dateStr}.xlsx`;

@@ -104,7 +104,7 @@ function AppointmentsPage() {
   };
 
   const exportExcel = async () => {
-    const XLSX = await import("xlsx");
+    const { default: ExcelJS } = await import("exceljs");
     const rows = visible.map((a: any) => ({
       Patient: a.patients?.full_name ?? "",
       Doctor: a.doctors?.full_name ?? "",
@@ -114,11 +114,21 @@ function AppointmentsPage() {
       Attended: a.status === "completed" ? "Yes" : "No",
       Notes: a.notes ?? "",
     }));
-    const sheet = XLSX.utils.json_to_sheet(rows);
-    sheet["!cols"] = [{ wch: 24 }, { wch: 24 }, { wch: 18 }, { wch: 22 }, { wch: 12 }, { wch: 10 }, { wch: 40 }];
-    const book = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(book, sheet, "Appointments");
-    XLSX.writeFile(book, `clinic-appointments-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet("Appointments");
+    const columnWidths = [24, 24, 18, 22, 12, 10, 40];
+    sheet.columns = Object.keys(rows[0] ?? {
+      Patient: "", Doctor: "", Specialty: "", "Date & time": "", Status: "", Attended: "", Notes: "",
+    }).map((header, index) => ({ header, key: header, width: columnWidths[index] ?? 20 }));
+    rows.forEach((row) => sheet.addRow(row));
+    const data = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `clinic-appointments-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    link.click();
+    URL.revokeObjectURL(url);
     toast.success("Excel file downloaded");
   };
 
