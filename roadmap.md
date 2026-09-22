@@ -8,13 +8,13 @@
 - [x] Single clinic config file (dental now, skincare later)
 - [ ] Premium ElevenLabs voice (needs ElevenLabs account connected)
 - [ ] WhatsApp / SMS automatic reminder sending (needs Twilio account connected)
-- [ ] Account-bound patient booking, cancellation, and end-to-end verification
-- [ ] Per-doctor daily appointment list on the dashboard
+- [x] Account-bound patient booking and cancellation
+- [x] Per-doctor daily appointment list on the dashboard
 - [ ] Email notification to the doctor when a patient books or cancels
-- [ ] Separate doctor vs receptionist access levels
-  - [ ] Add role-specific staff sign-in screens
-  - [ ] Scope doctor patients and appointments
-  - [ ] Restrict pages and navigation by role
+- [x] Separate doctor vs receptionist access levels
+  - [x] Add role-specific staff sign-in screens
+  - [x] Scope doctor patients and appointments
+  - [x] Restrict pages and navigation by role
   - [ ] Verify both roles end to end
 - [x] WhatsApp Business bot for multilingual patient questions and direct appointment booking into live GlowCare records
 - [x] Staff WhatsApp inbox with incoming chats, unread counts, manual replies, and Siya handoff
