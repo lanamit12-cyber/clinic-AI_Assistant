@@ -116,9 +116,10 @@ function AppointmentsPage() {
     }));
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet("Appointments");
+    const columnWidths = [24, 24, 18, 22, 12, 10, 40];
     sheet.columns = Object.keys(rows[0] ?? {
       Patient: "", Doctor: "", Specialty: "", "Date & time": "", Status: "", Attended: "", Notes: "",
-    }).map((header, index) => ({ header, key: header, width: [24, 24, 18, 22, 12, 10, 40][index] }));
+    }).map((header, index) => ({ header, key: header, width: columnWidths[index] ?? 20 }));
     rows.forEach((row) => sheet.addRow(row));
     const data = await workbook.xlsx.writeBuffer();
     const blob = new Blob([data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });

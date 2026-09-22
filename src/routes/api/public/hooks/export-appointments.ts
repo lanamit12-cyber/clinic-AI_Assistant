@@ -34,9 +34,10 @@ export const Route = createFileRoute("/api/public/hooks/export-appointments")({
 
           const workbook = new ExcelJS.Workbook();
           const sheet = workbook.addWorksheet("Appointments");
+          const columnWidths = [25, 25, 20, 22, 12, 10, 40];
           sheet.columns = Object.keys(rows[0] ?? {
             Patient: "", Doctor: "", Specialty: "", "Date & Time": "", Status: "", Attended: "", Notes: "",
-          }).map((header, index) => ({ header, key: header, width: [25, 25, 20, 22, 12, 10, 40][index] }));
+          }).map((header, index) => ({ header, key: header, width: columnWidths[index] ?? 20 }));
           rows.forEach((row) => sheet.addRow(row));
           const buffer = await workbook.xlsx.writeBuffer();
 
