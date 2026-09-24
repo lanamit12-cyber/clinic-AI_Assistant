@@ -321,6 +321,7 @@ export const getMyAccount = createServerFn({ method: "GET" })
 export const getMyAppointments = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    await requireRole(context.userId, ["patient"]);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: profile } = await supabaseAdmin
       .from("profiles")
@@ -341,6 +342,7 @@ export const cancelMyAppointment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => z.object({ id: z.string() }).parse(data))
   .handler(async ({ data, context }) => {
+    await requireRole(context.userId, ["patient"]);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: profile } = await supabaseAdmin
       .from("profiles")
@@ -348,12 +350,28 @@ export const cancelMyAppointment = createServerFn({ method: "POST" })
       .eq("id", context.userId)
       .maybeSingle();
     if (!profile?.patient_id) throw new Error("No patient record linked to this account.");
-    const { error } = await supabaseAdmin
+    const { data: appointment, error: appointmentError } = await supabaseAdmin
+      .from("appointments")
+      .select("id, scheduled_at, status")
+      .eq("id", data.id)
+      .eq("patient_id", profile.patient_id)
+      .maybeSingle();
+    if (appointmentError) throw new Error(appointmentError.message);
+    if (!appointment) throw new Error("Appointment not found.");
+    if (appointment.status !== "scheduled") throw new Error("Only scheduled appointments can be cancelled.");
+    if (new Date(appointment.scheduled_at).getTime() <= Date.now()) {
+      throw new Error("Past appointments cannot be cancelled.");
+    }
+    const { data: cancelled, error } = await supabaseAdmin
       .from("appointments")
       .update({ status: "cancelled" })
       .eq("id", data.id)
-      .eq("patient_id", profile.patient_id);
+      .eq("patient_id", profile.patient_id)
+      .eq("status", "scheduled")
+      .select("id")
+      .maybeSingle();
     if (error) throw new Error(error.message);
+    if (!cancelled) throw new Error("This appointment could not be cancelled.");
     await supabaseAdmin
       .from("appointment_reminders")
       .update({ status: "skipped" })

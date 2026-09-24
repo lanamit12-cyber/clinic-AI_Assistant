@@ -9,6 +9,7 @@
 - [ ] Premium ElevenLabs voice (needs ElevenLabs account connected)
 - [ ] WhatsApp / SMS automatic reminder sending (needs Twilio account connected)
 - [x] Account-bound patient booking and cancellation
+- [x] Patient login and self-service portal with upcoming visits and appointment history
 - [x] Per-doctor daily appointment list on the dashboard
 - [ ] Email notification to the doctor when a patient books or cancels
 - [x] Separate doctor vs receptionist access levels
@@ -21,5 +22,5 @@
 - [ ] Full signed-in patient booking test against live GlowCare records
 - [ ] Resolve Twilio 8001 authentication error and verify messaging credentials
 - [ ] Deploy the current working project; resume Twilio integration afterward
-- [ ] Sync the completed GlowCare code to the connected Clinic Buddy GitHub repository (blocked: GitHub credentials need reconnecting)
+- [x] Sync the completed GlowCare code to the connected Clinic Buddy GitHub repository
 - [ ] Audit all pending work, complete buildable items, verify the full app, then publish
