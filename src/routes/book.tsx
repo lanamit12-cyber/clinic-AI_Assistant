@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CalendarCheck, Sun, Moon } from "lucide-react";
+import { CalendarCheck, Sun, Moon, ArrowRight } from "lucide-react";
 import { VoiceAssistant } from "@/components/VoiceAssistant";
 import {
   bookAppointment,
@@ -40,12 +40,15 @@ export const Route = createFileRoute("/book")({
         property: "og:description",
         content: "Choose a doctor, pick a free 30-minute slot, and confirm your visit in seconds.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: BookPage,
 });
 
 function BookPage() {
+  const queryClient = useQueryClient();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [notes, setNotes] = useState("");
   const [date, setDate] = useState(todayISODate());
@@ -62,10 +65,6 @@ function BookPage() {
     enabled: signedIn === true,
   });
 
-  if (signedIn === null) {
-    return <div className="flex min-h-[65vh] items-center justify-center text-sm text-muted-foreground">Checking your account…</div>;
-  }
-
   const doctorsQuery = useQuery({
     queryKey: ["clinic-doctors"],
     queryFn: () => getClinicDoctors(),
@@ -77,6 +76,7 @@ function BookPage() {
       getSlotAvailability({
         data: { date, ...(doctorId !== "any" ? { doctor_id: doctorId } : {}) },
       }),
+    enabled: signedIn === true,
   });
 
   const grouped = useMemo(() => {
@@ -102,9 +102,14 @@ function BookPage() {
       setSlot("");
       setNotes("");
       slotsQuery.refetch();
+      queryClient.invalidateQueries({ queryKey: ["my-appointments"] });
     },
     onError: (error: Error) => toast.error(error.message),
   });
+
+  if (signedIn === null) {
+    return <div className="flex min-h-[65vh] items-center justify-center text-sm text-muted-foreground">Checking your account…</div>;
+  }
 
   if (signedIn === false) {
     return (
@@ -141,7 +146,12 @@ function BookPage() {
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="rounded-md border border-border bg-muted/40 p-4 text-sm">
-              Booking for <span className="font-semibold text-foreground">{accountQuery.data?.profile?.full_name || accountQuery.data?.profile?.email || "your patient account"}</span>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span>Booking for <strong className="text-foreground">{accountQuery.data?.profile?.full_name || accountQuery.data?.profile?.email || "your patient account"}</strong></span>
+                <Button asChild variant="ghost" size="sm">
+                  <Link to="/my-appointments">Patient portal <ArrowRight className="ml-1 h-4 w-4" /></Link>
+                </Button>
+              </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
@@ -219,7 +229,7 @@ function BookPage() {
 
             <Button
               className="w-full"
-               disabled={!accountQuery.data?.isPatient || !slot || booking.isPending}
+              disabled={!accountQuery.data?.isPatient || !slot || booking.isPending}
               onClick={() => booking.mutate()}
             >
               {booking.isPending ? "Booking…" : "Confirm appointment"}

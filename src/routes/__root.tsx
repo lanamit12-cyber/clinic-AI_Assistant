@@ -142,7 +142,7 @@ function RootComponent() {
 
 const navItems: Array<{ label: string; to: "/dashboard" | "/patients" | "/appointments" | "/doctors" | "/reminders" | "/exports" | "/inbox" | "/my-appointments"; roles: ClinicRole[] }> = [
   { label: "Dashboard", to: "/dashboard", roles: ["admin", "staff", "doctor", "receptionist"] },
-  { label: "My appointments", to: "/my-appointments", roles: ["patient"] },
+  { label: "Patient portal", to: "/my-appointments", roles: ["patient"] },
   { label: "Patients", to: "/patients", roles: ["admin", "staff", "doctor", "receptionist"] },
   { label: "Appointments", to: "/appointments", roles: ["admin", "staff", "doctor", "receptionist"] },
   { label: "Doctors", to: "/doctors", roles: ["admin"] },

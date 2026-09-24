@@ -12,10 +12,10 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — Clinic Assistant" },
-      { name: "description", content: "Sign in or create an account for Clinic Assistant." },
-      { property: "og:title", content: "Sign in — Clinic Assistant" },
-      { property: "og:description", content: "Sign in or create an account for Clinic Assistant." },
+      { title: "Patient Sign In — GlowCare Skin Clinic" },
+      { name: "description", content: "Sign in or create your GlowCare patient account to book and manage appointments." },
+      { property: "og:title", content: "Patient Sign In — GlowCare Skin Clinic" },
+      { property: "og:description", content: "Access your private GlowCare patient portal and appointments." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
