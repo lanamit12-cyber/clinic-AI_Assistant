@@ -19,7 +19,7 @@
   - [ ] Verify both roles end to end
 - [x] WhatsApp Business bot for multilingual patient questions and direct appointment booking into live GlowCare records
 - [x] Staff WhatsApp inbox with incoming chats, unread counts, manual replies, and Siya handoff
-- [ ] Full signed-in patient booking test against live GlowCare records
+- [x] Full signed-in patient booking test against live GlowCare records
 - [ ] Resolve Twilio 8001 authentication error and verify messaging credentials
 - [ ] Deploy the current working project; resume Twilio integration afterward
 - [x] Sync the completed GlowCare code to the connected Clinic Buddy GitHub repository
