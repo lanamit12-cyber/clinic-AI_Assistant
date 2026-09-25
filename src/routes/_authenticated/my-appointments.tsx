@@ -1,10 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CalendarDays, Plus, Clock3, CheckCircle2, UserRound } from "lucide-react";
 import { cancelMyAppointment, getMyAccount, getMyAppointments } from "@/lib/clinic.functions";
+import { VoiceAssistant } from "@/components/VoiceAssistant";
+import { PatientPortalAccess } from "@/components/PatientPortalAccess";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/my-appointments")({
   head: () => ({
@@ -30,6 +34,16 @@ function MyAppointmentsPage() {
     queryKey: ["my-appointments"],
     queryFn: () => getMyAppointments(),
   });
+
+  useEffect(() => {
+    const channel = supabase
+      .channel("patient-portal-appointments")
+      .on("postgres_changes", { event: "*", schema: "public", table: "appointments" }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["my-appointments"] });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [queryClient]);
 
   const appointments = data ?? [];
   const now = Date.now();
@@ -91,6 +105,10 @@ function MyAppointmentsPage() {
       <div className="space-y-6">
         <AppointmentSection title="Upcoming appointments" appointments={upcoming} loading={isLoading} empty="You have no upcoming appointments." onCancel={cancel} />
         <AppointmentSection title="Appointment history" appointments={history} loading={isLoading} empty="Your completed and cancelled visits will appear here." />
+        <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+          <VoiceAssistant onBooked={() => { void queryClient.invalidateQueries({ queryKey: ["my-appointments"] }); }} />
+          <PatientPortalAccess compact />
+        </div>
       </div>
     </div>
   );

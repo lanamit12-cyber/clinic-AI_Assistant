@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getDashboardStats } from "@/lib/clinic.functions";
 import { Calendar, Users, Stethoscope, Clock, ArrowRight, UserRound } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -37,6 +38,16 @@ function DashboardPage() {
   });
   const [doctorFilter, setDoctorFilter] = useState<string>("all");
   const isDoctor = data.roles.includes("doctor");
+
+  useEffect(() => {
+    const channel = supabase
+      .channel("clinic-dashboard-appointments")
+      .on("postgres_changes", { event: "*", schema: "public", table: "appointments" }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [queryClient]);
 
   const stats = [
     { label: "Patients", value: data.patientsCount, icon: Users, href: "/patients" },
