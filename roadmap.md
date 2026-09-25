@@ -24,3 +24,6 @@
 - [ ] Deploy the current working project; resume Twilio integration afterward
 - [x] Sync the completed GlowCare code to the connected Clinic Buddy GitHub repository
 - [ ] Audit all pending work, complete buildable items, verify the full app, then publish
+- [ ] Add a separate installable patient portal entry with a scannable QR code
+- [ ] Connect patient portal voice booking to the same live appointment records and staff dashboard
+- [ ] Review Clinic Companion patient/staff experience and document prioritized improvements
