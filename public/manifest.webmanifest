@@ -1,0 +1,13 @@
+{
+  "name": "GlowCare Patient Companion",
+  "short_name": "GlowCare",
+  "description": "Book and manage GlowCare skin clinic appointments.",
+  "start_url": "/patient-app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f9fcfd",
+  "theme_color": "#278da8",
+  "icons": [
+    { "src": "/favicon.ico", "sizes": "any", "type": "image/x-icon", "purpose": "any" }
+  ]
+}

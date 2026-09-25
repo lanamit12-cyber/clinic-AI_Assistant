@@ -140,6 +140,34 @@ function clinicAnswer(text: string, language: Language): string | null {
   if (/treatment|service|skin|acne|hair|सेवा|उपचार/.test(value)) {
     return `${language === "en" ? "GlowCare services include" : language === "hi" ? "GlowCare की सेवाएँ" : "GlowCare सेवा"}: ${clinicConfig.treatments.join(", ")}.`;
   }
+  if (/duration|long|minutes|कितनी देर|कालावधी|किती वेळ/.test(value)) {
+    return language === "mr"
+      ? "प्रत्येक अपॉइंटमेंटसाठी 30 मिनिटांचा वेळ राखीव आहे."
+      : language === "hi"
+        ? "हर अपॉइंटमेंट के लिए 30 मिनट का समय रखा जाता है।"
+        : "Each appointment is reserved for 30 minutes.";
+  }
+  if (/price|cost|fee|charge|कीमत|फीस|दर|शुल्क/.test(value)) {
+    return language === "mr"
+      ? "उपचाराचा खर्च तपासणीनंतर ठरतो. अचूक माहितीसाठी क्लिनिक टीमशी या चॅटवर संपर्क साधा."
+      : language === "hi"
+        ? "इलाज की कीमत जाँच के बाद तय होती है। सही जानकारी के लिए इसी चैट पर क्लिनिक टीम से पूछें।"
+        : "Treatment fees depend on the consultation. Ask the clinic team in this chat for an exact estimate.";
+  }
+  if (/reschedule|change.*appointment|बदल|पुनर्निर्धारित|वेळ बदल/.test(value)) {
+    return language === "mr"
+      ? "अपॉइंटमेंट बदलण्यासाठी सध्याची अपॉइंटमेंट रद्द करून नवीन वेळ बुक करा किंवा क्लिनिक टीमची मदत घ्या."
+      : language === "hi"
+        ? "समय बदलने के लिए मौजूदा अपॉइंटमेंट रद्द करके नया समय बुक करें या क्लिनिक टीम से मदद लें।"
+        : "To change a visit, cancel the current appointment in the patient portal and book a new time, or ask the clinic team for help.";
+  }
+  if (/portal|login|sign in|account|पोर्टल|लॉगिन|खाते/.test(value)) {
+    return language === "mr"
+      ? "तुमच्या अपॉइंटमेंट पाहण्यासाठी clinic-buddy-aide.lovable.app/patient-app उघडा."
+      : language === "hi"
+        ? "अपने अपॉइंटमेंट देखने के लिए clinic-buddy-aide.lovable.app/patient-app खोलें।"
+        : "Open clinic-buddy-aide.lovable.app/patient-app to sign in and manage your appointments.";
+  }
   return null;
 }
 
