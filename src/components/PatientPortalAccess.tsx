@@ -12,11 +12,10 @@ type InstallPromptEvent = Event & {
 const publishedPatientUrl = "https://clinic-buddy-aide.lovable.app/patient-app";
 
 export function PatientPortalAccess({ compact = false }: { compact?: boolean }) {
-  const [portalUrl, setPortalUrl] = useState(publishedPatientUrl);
+  const portalUrl = publishedPatientUrl;
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
 
   useEffect(() => {
-    setPortalUrl(`${window.location.origin}/patient-app`);
     const onInstall = (event: Event) => {
       event.preventDefault();
       setInstallPrompt(event as InstallPromptEvent);
@@ -42,7 +41,7 @@ export function PatientPortalAccess({ compact = false }: { compact?: boolean }) 
       </CardHeader>
       <CardContent className={compact ? "flex items-center gap-4" : "space-y-4 text-center"}>
         <div className="mx-auto w-fit rounded-md border border-border bg-card p-3">
-          <QRCodeSVG value={portalUrl} size={compact ? 112 : 176} level="M" aria-label="QR code for the GlowCare patient app" />
+          <QRCodeSVG value={portalUrl} size={compact ? 112 : 176} level="M" fgColor="currentColor" aria-label="QR code for the GlowCare patient app" />
         </div>
         <div className={compact ? "min-w-0 space-y-3" : "space-y-3"}>
           <p className="text-sm text-muted-foreground">

@@ -64,8 +64,8 @@ export const assistantChat = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
-    const { generateText, tool, stepCountIs } = await import("ai");
-    const { createOpenAICompatible } = await import("@ai-sdk/openai-compatible");
+    const { streamText, tool, stepCountIs } = await import("ai");
+    const { createOpenAI } = await import("@ai-sdk/openai");
     const { listDoctors, slotAvailability, bookSlot } = await import("./booking.server");
     const { todayISODate } = await import("./slots");
     const { clinicConfig } = await import("./clinic-config");
@@ -76,10 +76,10 @@ export const assistantChat = createServerFn({ method: "POST" })
       return { reply: "The booking assistant isn't available right now. Please use the form to book." };
     }
 
-    const gateway = createOpenAICompatible({
-      name: "lovable",
+    const gateway = createOpenAI({
       baseURL: "https://ai.gateway.lovable.dev/v1",
       apiKey,
+      headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
     });
 
     const languageName =
@@ -88,8 +88,10 @@ export const assistantChat = createServerFn({ method: "POST" })
       : "English";
 
     try {
-      const result = await generateText({
-        model: gateway.chatModel("openai/gpt-6-astra"),
+      let booked = false;
+      const result = streamText({
+        model: gateway.responses("openai/gpt-6-astra"),
+        providerOptions: { openai: { store: false, forceReasoning: true, reasoningEffort: "low", reasoningSummary: "auto", include: ["reasoning.encrypted_content"] } },
         system: [
           `You are ${clinicConfig.assistantName}, the friendly female booking assistant for ${clinicConfig.name}, a ${clinicConfig.kind}.`,
           `Introduce yourself as ${clinicConfig.assistantName} from ${clinicConfig.name} in your first reply only.`,
@@ -104,7 +106,7 @@ export const assistantChat = createServerFn({ method: "POST" })
           "Never invent availability — always check with the tools.",
         ].join(" "),
         messages: data.messages,
-        stopWhen: stepCountIs(50),
+        stopWhen: stepCountIs(8),
 
         tools: {
           listDoctors: tool({
@@ -118,26 +120,24 @@ export const assistantChat = createServerFn({ method: "POST" })
             execute: async ({ date, doctor_id }) => slotAvailability(date, doctor_id),
           }),
           bookAppointment: tool({
-            description:
-              "Book an appointment once the patient's name, phone, date (yyyy-mm-dd) and slot (HH:mm, 24h) are known.",
+            description: "Book the signed-in patient once date, available slot, doctor and purpose are known.",
             inputSchema: z.object({
-              full_name: z.string(),
-              phone: z.string().optional(),
-              email: z.string().optional(),
               date: z.string(),
               slot: z.string(),
-              doctor_id: z.string().optional(),
-              notes: z.string().optional(),
+              doctor_id: z.string(),
+              notes: z.string(),
             }),
             execute: async (input) => {
               try {
-                return await bookSlot({
+                const confirmation = await bookSlot({
                   ...input,
                   patient_id: account.patient_id,
                   full_name: account.full_name,
                   phone: account.phone,
                   email: account.email,
                 });
+                booked = true;
+                return confirmation;
               } catch (error) {
                 return { error: error instanceof Error ? error.message : "Booking failed" };
               }
@@ -146,9 +146,10 @@ export const assistantChat = createServerFn({ method: "POST" })
         },
       });
 
-      return { reply: result.text || "Sorry, could you say that again?" };
+      const reply = await result.text;
+      return { reply: reply || "Sorry, could you say that again?", booked };
     } catch (error) {
       console.error("assistantChat failed", error);
-      return { reply: "The assistant is having trouble right now. Please use the booking form instead." };
+      throw new Error(error instanceof Error ? error.message : "The assistant is unavailable. Please use the booking form.");
     }
   });

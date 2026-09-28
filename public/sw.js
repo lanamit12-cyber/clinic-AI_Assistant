@@ -1,5 +1,5 @@
 const CACHE = "glowcare-patient-v1";
-const START_FILES = ["/patient-app", "/auth", "/book", "/favicon.ico"];
+const START_FILES = ["/favicon.ico"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(START_FILES)));
@@ -13,5 +13,8 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin) return;
-  event.respondWith(fetch(event.request).catch(() => caches.match(event.request).then((response) => response ?? caches.match("/patient-app"))));
+  // Never cache authenticated portal pages, personal records, or API responses.
+  if (new URL(event.request.url).pathname === "/favicon.ico") {
+    event.respondWith(caches.match(event.request).then((response) => response ?? fetch(event.request)));
+  }
 });
