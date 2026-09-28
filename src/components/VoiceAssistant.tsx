@@ -47,12 +47,12 @@ export function VoiceAssistant({ onBooked }: { onBooked?: () => void }) {
       setMessages((prev) => [...prev, { role: "assistant", content: result.reply }]);
       scrollDown();
       void say(result.reply);
-      onBooked?.();
+      if (result.booked) onBooked?.();
     },
-    onError: () =>
+    onError: (error) =>
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: "Sorry, I couldn't reach the clinic system. Please use the form." },
+        { role: "assistant", content: error instanceof Error ? error.message : "Sorry, I couldn't reach the clinic system. Please use the form." },
       ]),
   });
 
