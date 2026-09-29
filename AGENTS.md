@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep Siya's AI call and run-ID fetch server-only, and derive booked receipts from saved appointments rather than generated text; this prevents false confirmations and duplicate tool-step bookings.

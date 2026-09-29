@@ -69,6 +69,7 @@ export const assistantChat = createServerFn({ method: "POST" })
     const { listDoctors, slotAvailability, bookSlot } = await import("./booking.server");
     const { todayISODate } = await import("./slots");
     const { clinicConfig } = await import("./clinic-config");
+    const { createGatewayRunFetch } = await import("./ai-run-id.server");
     const account = await accountBookingDetails(context.userId);
 
     const apiKey = process.env["LOVABLE_API_KEY"];
@@ -80,6 +81,7 @@ export const assistantChat = createServerFn({ method: "POST" })
       baseURL: "https://ai.gateway.lovable.dev/v1",
       apiKey,
       headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
+      fetch: createGatewayRunFetch(),
     });
 
     const languageName =
@@ -87,8 +89,8 @@ export const assistantChat = createServerFn({ method: "POST" })
       : data.language === "mr" ? "Marathi (Devanagari script)"
       : "English";
 
+    let confirmation: Awaited<ReturnType<typeof bookSlot>> | null = null;
     try {
-      let confirmation: Awaited<ReturnType<typeof bookSlot>> | null = null;
       let bookingError: string | null = null;
       const result = streamText({
         model: gateway.responses("openai/gpt-6-astra"),
@@ -129,6 +131,7 @@ export const assistantChat = createServerFn({ method: "POST" })
               notes: z.string(),
             }),
             execute: async (input) => {
+              if (confirmation) return confirmation;
               try {
                 const savedVisit = await bookSlot({
                   ...input,
@@ -157,6 +160,10 @@ export const assistantChat = createServerFn({ method: "POST" })
       if (bookingError) return { reply: bookingError, booked: false };
       return { reply: reply || "Sorry, could you say that again?", booked: false };
     } catch (error) {
+      if (confirmation) {
+        const bookedVisit = confirmation as Awaited<ReturnType<typeof bookSlot>>;
+        return { reply: `Your appointment is confirmed: ${bookedVisit.date}, ${bookedVisit.time}, ${bookedVisit.doctor}. Booking ID: ${bookedVisit.id}.`, booked: true };
+      }
       console.error("assistantChat failed", error);
       throw new Error(error instanceof Error ? error.message : "The assistant is unavailable. Please use the booking form.");
     }
