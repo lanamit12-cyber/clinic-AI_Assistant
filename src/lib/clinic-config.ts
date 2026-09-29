@@ -43,21 +43,21 @@ export const LANGUAGES: {
     label: "English",
     native: "English",
     locale: "en-IN",
-    greeting: `Hello! I am ${clinicConfig.assistantName} from ${clinicConfig.name}. Tell me your name and when you would like to visit, and I will book your appointment.`,
+    greeting: `Hello! I am ${clinicConfig.assistantName} from ${clinicConfig.name}. Which date and time would you like to visit, and what is the reason for your visit?`,
   },
   {
     code: "hi",
     label: "Hindi",
     native: "हिंदी",
     locale: "hi-IN",
-    greeting: `नमस्ते! मैं ${clinicConfig.name} से ${clinicConfig.assistantName} बोल रही हूँ। अपना नाम और आने का समय बताइए, मैं आपका अपॉइंटमेंट बुक कर दूँगी।`,
+    greeting: `नमस्ते! मैं ${clinicConfig.name} से ${clinicConfig.assistantName} बोल रही हूँ। आप किस तारीख और समय आना चाहेंगे, और आने का कारण क्या है?`,
   },
   {
     code: "mr",
     label: "Marathi",
     native: "मराठी",
     locale: "mr-IN",
-    greeting: `नमस्कार! मी ${clinicConfig.name} मधून ${clinicConfig.assistantName} बोलत आहे. आपले नाव आणि येण्याची वेळ सांगा, मी आपली अपॉइंटमेंट बुक करते.`,
+    greeting: `नमस्कार! मी ${clinicConfig.name} मधून ${clinicConfig.assistantName} बोलत आहे. आपण कोणत्या तारखेला आणि वेळी याल, आणि भेटीचे कारण काय आहे?`,
   },
 ];
 
