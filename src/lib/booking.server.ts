@@ -48,8 +48,14 @@ export type BookingInput = {
 export async function bookSlot(input: BookingInput) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !Number.isFinite(new Date(`${input.date}T00:00:00+05:30`).getTime())) {
+    throw new Error("Please choose a valid appointment date.");
+  }
   if (!allSlots().includes(input.slot)) {
     throw new Error("That time is outside clinic hours (10:30 AM–2:30 PM and 6:30 PM–10:00 PM).");
+  }
+  if (new Date(slotToISO(input.date, input.slot)).getTime() <= Date.now()) {
+    throw new Error("That time has passed. Please choose a future appointment.");
   }
 
   let doctorId = input.doctor_id;

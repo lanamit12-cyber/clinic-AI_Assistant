@@ -26,4 +26,5 @@
 - [ ] Audit all pending work, complete buildable items, verify the full app, then publish
 - [x] Add a separate installable patient portal entry with a scannable QR code
 - [x] Connect patient portal voice booking to the same live appointment records and staff dashboard
+- [ ] Verify Siya's voice booking receipt against patient portal and staff dashboard; staff account needed for dashboard sign-in
 - [x] Review Clinic Companion patient/staff experience and implement prioritized access improvements
