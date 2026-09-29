@@ -130,15 +130,15 @@ export const assistantChat = createServerFn({ method: "POST" })
             }),
             execute: async (input) => {
               try {
-                const confirmation = await bookSlot({
+                const savedVisit = await bookSlot({
                   ...input,
                   patient_id: account.patient_id,
                   full_name: account.full_name,
                   phone: account.phone,
                   email: account.email,
                 });
-                confirmation = confirmation;
-                return confirmation;
+                confirmation = savedVisit;
+                return savedVisit;
               } catch (error) {
                 bookingError = error instanceof Error ? error.message : "Booking failed";
                 return { error: bookingError };
