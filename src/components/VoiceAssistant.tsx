@@ -23,6 +23,10 @@ export function VoiceAssistant({ onBooked }: { onBooked?: () => void }) {
 
   useEffect(() => {
     setCanListen(isListeningSupported());
+    return () => {
+      stopListenRef.current();
+      getVoiceEngine().stopSpeaking();
+    };
   }, []);
 
   const locale = language ? languageByCode(language).locale : "en-IN";
@@ -60,7 +64,7 @@ export function VoiceAssistant({ onBooked }: { onBooked?: () => void }) {
     const lang = languageByCode(code);
     setLanguage(code);
     setMessages([{ role: "assistant", content: lang.greeting }]);
-    void getVoiceEngine().speak(lang.greeting, lang.locale);
+    if (speakingOn) void getVoiceEngine().speak(lang.greeting, lang.locale);
   }
 
   function send(text: string) {
@@ -81,15 +85,16 @@ export function VoiceAssistant({ onBooked }: { onBooked?: () => void }) {
     }
     setMicError(null);
     getVoiceEngine().stopSpeaking();
-    const { promise, stop } = listenOnce(locale);
-    stopListenRef.current = stop;
     setListening(true);
     try {
+      const { promise, stop } = listenOnce(locale);
+      stopListenRef.current = stop;
       const heard = await promise;
       if (heard) send(heard);
     } catch (error) {
       setMicError(error instanceof Error ? error.message : "Microphone unavailable.");
     } finally {
+      stopListenRef.current = () => {};
       setListening(false);
     }
   }

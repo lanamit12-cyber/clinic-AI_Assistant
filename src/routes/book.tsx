@@ -237,7 +237,10 @@ function BookPage() {
           </CardContent>
         </Card>
 
-        <VoiceAssistant onBooked={() => slotsQuery.refetch()} />
+        <VoiceAssistant onBooked={() => {
+          void slotsQuery.refetch();
+          void queryClient.invalidateQueries({ queryKey: ["my-appointments"] });
+        }} />
       </div>
     </div>
   );
