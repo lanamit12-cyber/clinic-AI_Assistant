@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS "Signed in users read doctors" ON public.doctors;
+CREATE POLICY "Clinic staff read doctors" ON public.doctors FOR SELECT TO authenticated USING (public.is_clinic_staff(auth.uid()));

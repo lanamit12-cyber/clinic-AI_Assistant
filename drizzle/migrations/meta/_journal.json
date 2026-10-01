@@ -22,6 +22,13 @@
       "when": 1790095823439,
       "tag": "0002_secure_doctors_and_export_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790830263140,
+      "tag": "0003_restrict_doctor_contact_directory_to_clinic_staff",
+      "breakpoints": true
     }
   ]
 }
