@@ -213,7 +213,7 @@ function Header() {
 
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" size="sm">
-            <Link to="/book">Book appointment</Link>
+            <Link to="/book">Voice Chat Bot</Link>
           </Button>
           {!isAuthenticated && (
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">

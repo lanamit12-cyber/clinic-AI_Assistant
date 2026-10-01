@@ -129,7 +129,7 @@ function BookPage() {
     <div className="container mx-auto px-4 py-10 lg:px-8">
       <div className="mx-auto max-w-2xl text-center">
         <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          Book an appointment
+          Voice Chat Bot & appointments
         </h1>
         <p className="mt-3 text-muted-foreground">
           30-minute visits. Morning 10:30 AM – 2:30 PM, evening 6:30 PM – 10:00 PM.

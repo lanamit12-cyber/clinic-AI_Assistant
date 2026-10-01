@@ -104,7 +104,7 @@ export function VoiceAssistant({ onBooked }: { onBooked?: () => void }) {
       <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle className="flex items-center gap-2">
           <MessageCircle className="h-5 w-5 text-primary" />
-          Talk to book
+           Siya · Voice Chat Bot
         </CardTitle>
         <Button
           variant="ghost"

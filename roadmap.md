@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Refresh the clinic page for skincare and rename the patient booking entry Voice Chat Bot
+- [ ] Publish the refreshed GlowCare app
+- [ ] Provision separate staff and doctor accounts (blocked: account email addresses and doctor identity needed)
+
 - [x] Public booking page with 30-minute slots
 - [x] Staff dashboard with attendance tick-off + Excel export
 - [x] Reminder queue 2 hours before appointments

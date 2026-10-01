@@ -76,7 +76,7 @@ function MyAppointmentsPage() {
         </div>
         <Button asChild>
           <Link to="/book">
-            <Plus className="mr-1 h-4 w-4" /> Book a visit
+             <Plus className="mr-1 h-4 w-4" /> Voice Chat Bot
           </Link>
         </Button>
       </div>

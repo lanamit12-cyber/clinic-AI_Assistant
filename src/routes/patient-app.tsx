@@ -37,7 +37,7 @@ function PatientAppPage() {
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Button asChild><Link to={signedIn ? "/my-appointments" : "/auth"}>{signedIn ? "Open my portal" : "Patient sign in"}</Link></Button>
-            <Button asChild variant="outline"><Link to="/book">Book with Siya</Link></Button>
+            <Button asChild variant="outline"><Link to="/book">Voice Chat Bot</Link></Button>
           </div>
         </div>
 
