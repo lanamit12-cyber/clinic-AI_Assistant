@@ -66,6 +66,22 @@ export const getDashboardStats = createServerFn({ method: "GET" })
     };
   });
 
+export const getReceptionReview = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireRole(context.userId, ["admin", "staff", "receptionist"]);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [visits, voice, whatsapp] = await Promise.all([
+      supabaseAdmin.from("appointments").select("id, scheduled_at, status, notes, created_at, updated_at, patients(full_name), doctors(full_name)").order("scheduled_at", { ascending: false }).limit(500),
+      supabaseAdmin.from("patient_messages").select("id, body, sender, created_at, patients(full_name)").eq("sender", "patient").order("created_at", { ascending: false }).limit(20),
+      supabaseAdmin.from("whatsapp_messages").select("id, body, phone, created_at").eq("direction", "inbound").order("created_at", { ascending: false }).limit(20),
+    ]);
+    if (visits.error) throw new Error(visits.error.message);
+    if (voice.error) throw new Error(voice.error.message);
+    if (whatsapp.error) throw new Error(whatsapp.error.message);
+    return { appointments: visits.data ?? [], voiceMessages: voice.data ?? [], whatsappMessages: whatsapp.data ?? [] };
+  });
+
 export const getPatients = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const access = await requireRole(context.userId, ["admin", "staff", "doctor", "receptionist"]);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
