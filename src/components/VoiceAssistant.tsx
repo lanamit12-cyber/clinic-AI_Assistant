@@ -9,10 +9,12 @@ import { LANGUAGES, languageByCode, type LanguageCode } from "@/lib/clinic-confi
 import { getVoiceEngine, isListeningSupported, listenOnce } from "@/lib/voice";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
+type PendingBooking = { date: string; slot: string; doctor_id: string; notes: string };
 
 export function VoiceAssistant({ onBooked }: { onBooked?: () => void }) {
   const [language, setLanguage] = useState<LanguageCode | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [pendingBooking, setPendingBooking] = useState<PendingBooking | null>(null);
   const [input, setInput] = useState("");
   const [listening, setListening] = useState(false);
   const [speakingOn, setSpeakingOn] = useState(true);
@@ -46,8 +48,9 @@ export function VoiceAssistant({ onBooked }: { onBooked?: () => void }) {
 
   const chat = useMutation({
     mutationFn: (next: ChatMessage[]) =>
-      assistantChat({ data: { messages: next, ...(language ? { language } : {}) } }),
+      assistantChat({ data: { messages: next, ...(language ? { language } : {}), ...(pendingBooking ? { pendingBooking } : {}) } }),
     onSuccess: (result) => {
+      setPendingBooking(result.pendingBooking ?? null);
       setMessages((prev) => [...prev, { role: "assistant", content: result.reply }]);
       scrollDown();
       void say(result.reply);
@@ -63,6 +66,7 @@ export function VoiceAssistant({ onBooked }: { onBooked?: () => void }) {
   function chooseLanguage(code: LanguageCode) {
     const lang = languageByCode(code);
     setLanguage(code);
+    setPendingBooking(null);
     setMessages([{ role: "assistant", content: lang.greeting }]);
     if (speakingOn) void getVoiceEngine().speak(lang.greeting, lang.locale);
   }

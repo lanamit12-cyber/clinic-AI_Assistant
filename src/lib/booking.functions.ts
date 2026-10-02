@@ -57,6 +57,7 @@ export const assistantChat = createServerFn({ method: "POST" })
     z
       .object({
         language: z.enum(["en", "hi", "mr"]).optional(),
+        pendingBooking: z.object({ date: z.string(), slot: z.string(), doctor_id: z.string(), notes: z.string() }).optional(),
         messages: z.array(
           z.object({ role: z.enum(["user", "assistant"]), content: z.string() }),
         ),
@@ -89,9 +90,31 @@ export const assistantChat = createServerFn({ method: "POST" })
       : data.language === "mr" ? "Marathi (Devanagari script)"
       : "English";
 
-    let confirmation: Awaited<ReturnType<typeof bookSlot>> | null = null;
+    const lastMessage = data.messages.at(-1)?.content.trim() ?? "";
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    async function record(reply: string) {
+      const { error } = await supabaseAdmin.from("patient_messages").insert([
+        { patient_id: account.patient_id, sender: "patient", body: lastMessage },
+        { patient_id: account.patient_id, sender: "siya", body: reply },
+      ]);
+      if (error) console.error("Could not save patient conversation", error);
+    }
+    const yes = /^(yes|yeah|yep|confirm|confirmed|book it|go ahead|okay|ok|sure|हाँ|हां|जी|पक्का|कर दो|हो|होय|हो करा|नक्की)([.!\s]*)$/i.test(lastMessage);
+    if (data.pendingBooking && yes) {
+      try {
+        const saved = await bookSlot({ ...data.pendingBooking, ...account });
+        const intro = data.language === "hi" ? "आपकी अपॉइंटमेंट पक्की हो गई है" : data.language === "mr" ? "आपली अपॉइंटमेंट निश्चित झाली आहे" : "Your appointment is confirmed";
+        const reply = `${intro}: ${saved.date}, ${saved.time}, ${saved.doctor}. Booking ID: ${saved.id}.`;
+        await record(reply);
+        return { reply, booked: true };
+      } catch (error) {
+        const reply = error instanceof Error ? error.message : "Booking failed. Please choose another slot.";
+        await record(reply);
+        return { reply, booked: false };
+      }
+    }
+    let proposal: { date: string; slot: string; doctor_id: string; notes: string; doctor: string } | null = null;
     try {
-      let bookingError: string | null = null;
       const result = streamText({
         model: gateway.responses("openai/gpt-6-astra"),
         providerOptions: { openai: { store: false, forceReasoning: true, reasoningEffort: "low", reasoningSummary: "auto", include: ["reasoning.encrypted_content"] } },
@@ -103,8 +126,7 @@ export const assistantChat = createServerFn({ method: "POST" })
           "Clinic hours: 10:30 AM to 2:30 PM and 6:30 PM to 10:00 PM. Appointments are 30 minutes.",
           `Common reasons patients visit: ${clinicConfig.treatments.join(", ")}.`,
           `The signed-in patient is ${account.full_name}. Their verified account details must be used for every booking. Collect only their preferred date, time, doctor, and visit reason.`,
-          "Use the tools to look up doctors and free slots, then book. Ask for explicit confirmation before calling bookAppointment. Confirm the booked date, time and doctor.",
-          "You MUST call the bookAppointment tool to actually save the booking — never say it is booked unless the tool returned successfully.",
+          "Use tools to find doctors and free slots. Once the patient gives a date, time, doctor and reason, call prepareBooking immediately. The app asks for confirmation and saves the appointment after the patient agrees. Do not claim a booking has been saved yourself.",
           "Your replies are read aloud, so keep them short, warm and spoken-friendly. No markdown, no bullet lists.",
           "Never invent availability — always check with the tools.",
         ].join(" "),
@@ -122,8 +144,8 @@ export const assistantChat = createServerFn({ method: "POST" })
             inputSchema: z.object({ date: z.string(), doctor_id: z.string().optional() }),
             execute: async ({ date, doctor_id }) => slotAvailability(date, doctor_id),
           }),
-          bookAppointment: tool({
-            description: "Book the signed-in patient once date, available slot, doctor and purpose are known.",
+          prepareBooking: tool({
+            description: "Prepare a selected available slot and visit purpose for the patient's confirmation. This does not create an appointment.",
             inputSchema: z.object({
               date: z.string(),
               slot: z.string(),
@@ -131,20 +153,17 @@ export const assistantChat = createServerFn({ method: "POST" })
               notes: z.string(),
             }),
             execute: async (input) => {
-              if (confirmation) return confirmation;
               try {
-                const savedVisit = await bookSlot({
-                  ...input,
-                  patient_id: account.patient_id,
-                  full_name: account.full_name,
-                  phone: account.phone,
-                  email: account.email,
-                });
-                confirmation = savedVisit;
-                return savedVisit;
+                const doctors = await listDoctors();
+                const doctor = doctors.find((item) => item.id === input.doctor_id);
+                if (!doctor) return { error: "Please choose a listed doctor." };
+                if (new Date(`${input.date}T${input.slot}:00+05:30`).getTime() <= Date.now()) return { error: "Please choose a future time." };
+                const slots = await slotAvailability(input.date, input.doctor_id);
+                if (!slots.find((item) => item.slot === input.slot && item.available)) return { error: "That slot is not available." };
+                proposal = { ...input, doctor: doctor.full_name };
+                return { ready: true, date: input.date, time: input.slot, doctor: doctor.full_name };
               } catch (error) {
-                bookingError = error instanceof Error ? error.message : "Booking failed";
-                return { error: bookingError };
+                return { error: error instanceof Error ? error.message : "Could not check the slot." };
               }
             },
           }),
@@ -152,18 +171,18 @@ export const assistantChat = createServerFn({ method: "POST" })
       });
 
       const reply = await result.text;
-      if (confirmation) {
-        const bookedVisit = confirmation as Awaited<ReturnType<typeof bookSlot>>;
-        const intro = data.language === "hi" ? "आपकी अपॉइंटमेंट पक्की हो गई है" : data.language === "mr" ? "आपली अपॉइंटमेंट निश्चित झाली आहे" : "Your appointment is confirmed";
-        return { reply: `${intro}: ${bookedVisit.date}, ${bookedVisit.time}, ${bookedVisit.doctor}. Booking ID: ${bookedVisit.id}.`, booked: true };
+      if (proposal) {
+        const prepared = proposal as { date: string; slot: string; doctor_id: string; notes: string; doctor: string };
+        const { formatSlot } = await import("./slots");
+        const prompt = data.language === "hi" ? "पुष्टि के लिए हाँ कहें" : data.language === "mr" ? "पुष्टीसाठी हो म्हणा" : "Say yes to confirm";
+        const confirmationReply = `${prepared.date}, ${formatSlot(prepared.slot)}, ${prepared.doctor}. ${prompt}.`;
+        await record(confirmationReply);
+        return { reply: confirmationReply, booked: false, pendingBooking: { date: prepared.date, slot: prepared.slot, doctor_id: prepared.doctor_id, notes: prepared.notes } };
       }
-      if (bookingError) return { reply: bookingError, booked: false };
-      return { reply: reply || "Sorry, could you say that again?", booked: false };
+      const answer = reply || "Sorry, could you say that again?";
+      await record(answer);
+      return { reply: answer, booked: false };
     } catch (error) {
-      if (confirmation) {
-        const bookedVisit = confirmation as Awaited<ReturnType<typeof bookSlot>>;
-        return { reply: `Your appointment is confirmed: ${bookedVisit.date}, ${bookedVisit.time}, ${bookedVisit.doctor}. Booking ID: ${bookedVisit.id}.`, booked: true };
-      }
       console.error("assistantChat failed", error);
       throw new Error(error instanceof Error ? error.message : "The assistant is unavailable. Please use the booking form.");
     }
