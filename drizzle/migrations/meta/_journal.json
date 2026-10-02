@@ -29,6 +29,13 @@
       "when": 1790830263140,
       "tag": "0003_restrict_doctor_contact_directory_to_clinic_staff",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790930087590,
+      "tag": "0004_patient_voice_messages_for_reception",
+      "breakpoints": true
     }
   ]
 }

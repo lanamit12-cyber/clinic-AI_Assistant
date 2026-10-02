@@ -183,6 +183,38 @@ export type Database = {
           },
         ]
       }
+      patient_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          patient_id: string
+          sender: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          patient_id: string
+          sender: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          patient_id?: string
+          sender?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patient_messages_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       patients: {
         Row: {
           address: string | null
