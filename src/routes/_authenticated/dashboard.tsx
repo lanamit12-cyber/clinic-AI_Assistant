@@ -1,13 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
+import { useSuspenseQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
-import { updateAppointmentStatus } from "@/lib/clinic.functions";
+import { updateAppointmentStatus, getReceptionReview } from "@/lib/clinic.functions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getDashboardStats } from "@/lib/clinic.functions";
-import { Calendar, Users, Stethoscope, Clock, ArrowRight, UserRound } from "lucide-react";
+import { Calendar, Users, Stethoscope, Clock, ArrowRight, UserRound, MessageCircle, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -38,12 +38,27 @@ function DashboardPage() {
   });
   const [doctorFilter, setDoctorFilter] = useState<string>("all");
   const isDoctor = data.roles.includes("doctor");
+  const reception = !isDoctor;
+  const reviewQuery = useQuery({
+    queryKey: ["reception-review"],
+    queryFn: () => getReceptionReview(),
+    enabled: reception,
+    refetchInterval: 15_000,
+  });
+  const [reviewFilter, setReviewFilter] = useState<"all" | "scheduled" | "cancelled">("all");
+  const reviewAppointments = reviewQuery.data?.appointments ?? [];
+  const filteredReview = reviewAppointments.filter((visit) => reviewFilter === "all" || visit.status === reviewFilter);
+  const messages = [
+    ...(reviewQuery.data?.voiceMessages ?? []).map((message) => ({ id: `voice-${message.id}`, name: message.patients?.full_name ?? "Patient", body: message.body, channel: "Voice chat", at: message.created_at })),
+    ...(reviewQuery.data?.whatsappMessages ?? []).map((message) => ({ id: `wa-${message.id}`, name: `WhatsApp ···${message.phone.replace(/\D/g, "").slice(-4)}`, body: message.body ?? "Unsupported message", channel: "WhatsApp", at: message.created_at })),
+  ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20);
 
   useEffect(() => {
     const channel = supabase
       .channel("clinic-dashboard-appointments")
       .on("postgres_changes", { event: "*", schema: "public", table: "appointments" }, () => {
         void queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+        void queryClient.invalidateQueries({ queryKey: ["reception-review"] });
       })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
@@ -66,6 +81,7 @@ function DashboardPage() {
     try {
       await updateAppointmentStatus({ data: { id, status } });
       await queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+      await queryClient.invalidateQueries({ queryKey: ["reception-review"] });
     } catch {
       toast.error("Could not update this appointment");
     }
@@ -166,6 +182,62 @@ function DashboardPage() {
           )}
         </CardContent>
       </Card>
+
+      {reception && (
+        <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)]">
+          <section className="min-w-0">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-semibold">All appointments</h2>
+                <p className="text-sm text-muted-foreground">Bookings and cancellations across the clinic</p>
+              </div>
+              <Button asChild size="sm" variant="outline"><Link to="/appointments">Full list <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+            </div>
+            <div className="mb-4 flex gap-2" role="group" aria-label="Appointment status">
+              {(["all", "scheduled", "cancelled"] as const).map((status) => (
+                <Button key={status} size="sm" variant={reviewFilter === status ? "default" : "outline"} onClick={() => setReviewFilter(status)}>
+                  {status === "cancelled" && <XCircle className="mr-1 h-3.5 w-3.5" />}{status[0].toUpperCase() + status.slice(1)} ({status === "all" ? reviewAppointments.length : reviewAppointments.filter((visit) => visit.status === status).length})
+                </Button>
+              ))}
+            </div>
+            <div className="divide-y divide-border border-y border-border">
+              {reviewQuery.isLoading && <p className="py-5 text-sm text-muted-foreground">Loading appointments…</p>}
+              {reviewQuery.isError && <p className="py-5 text-sm text-destructive">Could not load appointments. Please refresh.</p>}
+              {!reviewQuery.isLoading && !reviewQuery.isError && filteredReview.length === 0 && <p className="py-5 text-sm text-muted-foreground">No appointments in this view.</p>}
+              {filteredReview.slice(0, 25).map((visit) => (
+                <div key={visit.id} className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="font-medium">{visit.patients?.full_name ?? "Patient"}</p>
+                    <p className="text-muted-foreground">{visit.doctors?.full_name} · {new Date(visit.scheduled_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</p>
+                    {visit.notes && <p className="mt-1 break-words text-muted-foreground">{visit.notes}</p>}
+                  </div>
+                  <StatusBadge status={visit.status} />
+                </div>
+              ))}
+            </div>
+          </section>
+          <section className="min-w-0">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2 text-xl font-semibold"><MessageCircle className="h-5 w-5 text-primary" /> Patient messages</h2>
+              <Button asChild size="sm" variant="outline"><Link to="/inbox">WhatsApp inbox</Link></Button>
+            </div>
+            <div className="divide-y divide-border border-y border-border">
+              {reviewQuery.isLoading && <p className="py-5 text-sm text-muted-foreground">Loading messages…</p>}
+              {reviewQuery.isError && <p className="py-5 text-sm text-destructive">Could not load messages. Please refresh.</p>}
+              {!reviewQuery.isLoading && !reviewQuery.isError && messages.length === 0 && <p className="py-5 text-sm text-muted-foreground">No patient messages yet.</p>}
+              {messages.map((message) => (
+                <div key={message.id} className="py-3 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <p className="font-medium">{message.name}</p>
+                    <span className="text-xs text-muted-foreground">{message.channel} · {new Date(message.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "short", timeStyle: "short" })}</span>
+                  </div>
+                  <p className="mt-1 break-words text-muted-foreground">{message.body}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
 
       {!isDoctor && doctorFilter === "all" && doctorNames.length > 0 && (
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
