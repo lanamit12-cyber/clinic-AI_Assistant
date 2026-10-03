@@ -99,7 +99,7 @@ export const assistantChat = createServerFn({ method: "POST" })
       ]);
       if (error) console.error("Could not save patient conversation", error);
     }
-    const yes = /^(yes|yeah|yep|confirm|confirmed|book it|go ahead|okay|ok|sure|हाँ|हां|जी|पक्का|कर दो|हो|होय|हो करा|नक्की)([.!\s]*)$/i.test(lastMessage);
+    const yes = /^(yes|yeah|yep|confirm|confirmed|book it|go ahead|okay|ok|sure|हाँ|हां|जी|पक्का|कर दो|हो|होय|हो करा|नक्की)([,!.\s]*(please|book|confirm|it|appointment|कर दो|करा)*)?[.!\s]*$/i.test(lastMessage);
     if (data.pendingBooking && yes) {
       try {
         const saved = await bookSlot({ ...data.pendingBooking, ...account });
@@ -113,7 +113,47 @@ export const assistantChat = createServerFn({ method: "POST" })
         return { reply, booked: false };
       }
     }
+    // Booking details are extracted from the patient's own words before asking the AI.
+    // This keeps the booking flow usable when conversational AI is unavailable.
+    const userWords = data.messages.filter((message) => message.role === "user").map((message) => message.content);
+    const allWords = userWords.join(" ");
+    const dateMatch = allWords.match(/\b20\d{2}-\d{2}-\d{2}\b/);
+    const relativeDate = /\btomorrow\b/i.test(allWords) ? 1 : /\btoday\b/i.test(allWords) ? 0 : null;
+    const date = dateMatch?.[0] ?? (relativeDate !== null ? (() => {
+      const shifted = new Date(Date.now() + (5.5 + relativeDate * 24) * 60 * 60 * 1000);
+      return shifted.toISOString().slice(0, 10);
+    })() : null);
+    const timeMatch = allWords.match(/\b(1[0-2]|0?[1-9]):([0-5]\d)\s*(am|pm)\b/i);
+    const slot = timeMatch ? `${String((Number(timeMatch[1]) % 12) + (timeMatch[3]?.toLowerCase() === "pm" ? 12 : 0)).padStart(2, "0")}:${timeMatch[2]}` : null;
+    const doctors = await listDoctors();
+    const doctor = doctors.find((item) => allWords.toLowerCase().includes(item.full_name.toLowerCase()) || allWords.toLowerCase().includes(item.full_name.toLowerCase().replace(/^dr\.?\s*/, "")));
+    const reasonMatch = allWords.match(/(?:for (?:a |an |my )?|reason(?: is|:)?\s*|purpose(?: is|:)?\s*)(skin consultation|consultation|checkup|follow.up|acne|rash|eczema|pigmentation|hair loss|facial|treatment|[a-z]+ (?:consultation|treatment|checkup))/i);
+    const notes = reasonMatch?.[1] ?? (/\b(consultation|checkup|acne|rash|eczema|pigmentation|hair loss|treatment)\b/i.exec(allWords)?.[0] ?? null);
+    const seekingBooking = /\b(book|appointment|visit|schedule|slot|confirm)\b/i.test(allWords) || /बुक|अपॉइंटमेंट|भेट/i.test(allWords);
+    if (seekingBooking) {
+      const answer = !date ? "What date would you like? Please say today, tomorrow, or a date like 2026-10-07."
+        : !slot ? "What time would you like? Please say a time such as 7:30 PM."
+        : !doctor ? `Which doctor would you like? ${doctors.map((item) => item.full_name).join(", ")}.`
+        : !notes ? "What is the reason for your visit?"
+        : null;
+      if (answer) { await record(answer); return { reply: answer, booked: false }; }
+      const { slotAvailability } = await import("./booking.server");
+      const { allSlots, formatSlot, slotToISO } = await import("./slots");
+      if (!allSlots().includes(slot) || new Date(slotToISO(date, slot)).getTime() <= Date.now()) {
+        const reply = "That time is outside clinic hours or has passed. Please choose a future time between 10:30 AM–2:30 PM or 6:30 PM–10:00 PM.";
+        await record(reply); return { reply, booked: false };
+      }
+      const available = await slotAvailability(date, doctor.id);
+      if (!available.some((item) => item.slot === slot && item.available)) {
+        const reply = `That time is taken. Available times with ${doctor.full_name}: ${available.filter((item) => item.available && new Date(slotToISO(date, item.slot)).getTime() > Date.now()).slice(0, 8).map((item) => item.label).join(", ") || "none on this date"}.`;
+        await record(reply); return { reply, booked: false };
+      }
+      const reply = `${date}, ${formatSlot(slot)}, ${doctor.full_name}, for ${notes}. Say yes or tap Confirm appointment to save it.`;
+      await record(reply);
+      return { reply, booked: false, pendingBooking: { date, slot, doctor_id: doctor.id, notes } };
+    }
     let proposal: { date: string; slot: string; doctor_id: string; notes: string; doctor: string } | null = null;
+    let gatewayError: unknown;
     try {
       const result = streamText({
         model: gateway.responses("openai/gpt-6-astra"),
@@ -132,6 +172,8 @@ export const assistantChat = createServerFn({ method: "POST" })
         ].join(" "),
         messages: data.messages,
         stopWhen: stepCountIs(8),
+        maxRetries: 0,
+        onError: ({ error }) => { gatewayError = error; },
 
         tools: {
           listDoctors: tool({
@@ -171,6 +213,7 @@ export const assistantChat = createServerFn({ method: "POST" })
       });
 
       const reply = await result.text;
+      if (gatewayError) throw gatewayError;
       if (proposal) {
         const prepared = proposal as { date: string; slot: string; doctor_id: string; notes: string; doctor: string };
         const { formatSlot } = await import("./slots");
@@ -183,7 +226,14 @@ export const assistantChat = createServerFn({ method: "POST" })
       await record(answer);
       return { reply: answer, booked: false };
     } catch (error) {
-      console.error("assistantChat failed", error);
-      throw new Error(error instanceof Error ? error.message : "The assistant is unavailable. Please use the booking form.");
+      const failure = gatewayError ?? error;
+      const status = typeof failure === "object" && failure !== null && "statusCode" in failure ? failure.statusCode : undefined;
+      const message = typeof failure === "object" && failure !== null && "responseBody" in failure && typeof failure.responseBody === "string"
+        ? (() => { try { const parsed = JSON.parse(failure.responseBody); return typeof parsed.message === "string" ? parsed.message : undefined; } catch { return undefined; } })()
+        : undefined;
+      if (status === 402) return { reply: message || "Siya is temporarily unavailable because AI credits have run out. Please use the appointment form to book now.", booked: false };
+      if (status === 403) return { reply: message || "Siya is currently unavailable. Please use the appointment form to book now.", booked: false };
+      console.error("assistantChat failed", failure);
+      return { reply: "Siya couldn't complete this request. Please use the appointment form to book now.", booked: false };
     }
   });

@@ -166,6 +166,13 @@ export function VoiceAssistant({ onBooked }: { onBooked?: () => void }) {
 
             {micError && <p className="text-xs text-destructive">{micError}</p>}
 
+            {pendingBooking && (
+              <div className="flex items-center gap-2 border-t border-border pt-3">
+                <Button type="button" onClick={() => send("Yes")} disabled={chat.isPending}>Confirm appointment</Button>
+                <Button type="button" variant="outline" onClick={() => setPendingBooking(null)} disabled={chat.isPending}>Choose another time</Button>
+              </div>
+            )}
+
             <div className="flex items-center gap-2">
               <Button
                 type="button"
