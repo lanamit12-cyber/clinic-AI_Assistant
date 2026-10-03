@@ -99,7 +99,7 @@ export const assistantChat = createServerFn({ method: "POST" })
       ]);
       if (error) console.error("Could not save patient conversation", error);
     }
-    const yes = /^(yes|yeah|yep|confirm|confirmed|book it|go ahead|okay|ok|sure|हाँ|हां|जी|पक्का|कर दो|हो|होय|हो करा|नक्की)([.!\s]*)$/i.test(lastMessage);
+    const yes = /^(yes|yeah|yep|confirm|confirmed|book it|go ahead|okay|ok|sure|हाँ|हां|जी|पक्का|कर दो|हो|होय|हो करा|नक्की)([,!.\s]*(please|book|confirm|it|appointment|कर दो|करा)*)?[.!\s]*$/i.test(lastMessage);
     if (data.pendingBooking && yes) {
       try {
         const saved = await bookSlot({ ...data.pendingBooking, ...account });
@@ -114,6 +114,7 @@ export const assistantChat = createServerFn({ method: "POST" })
       }
     }
     let proposal: { date: string; slot: string; doctor_id: string; notes: string; doctor: string } | null = null;
+    let gatewayError: unknown;
     try {
       const result = streamText({
         model: gateway.responses("openai/gpt-6-astra"),
@@ -132,6 +133,8 @@ export const assistantChat = createServerFn({ method: "POST" })
         ].join(" "),
         messages: data.messages,
         stopWhen: stepCountIs(8),
+        maxRetries: 0,
+        onError: ({ error }) => { gatewayError = error; },
 
         tools: {
           listDoctors: tool({
@@ -171,6 +174,7 @@ export const assistantChat = createServerFn({ method: "POST" })
       });
 
       const reply = await result.text;
+      if (gatewayError) throw gatewayError;
       if (proposal) {
         const prepared = proposal as { date: string; slot: string; doctor_id: string; notes: string; doctor: string };
         const { formatSlot } = await import("./slots");
@@ -183,7 +187,14 @@ export const assistantChat = createServerFn({ method: "POST" })
       await record(answer);
       return { reply: answer, booked: false };
     } catch (error) {
-      console.error("assistantChat failed", error);
-      throw new Error(error instanceof Error ? error.message : "The assistant is unavailable. Please use the booking form.");
+      const failure = gatewayError ?? error;
+      const status = typeof failure === "object" && failure !== null && "statusCode" in failure ? failure.statusCode : undefined;
+      const message = typeof failure === "object" && failure !== null && "responseBody" in failure && typeof failure.responseBody === "string"
+        ? (() => { try { const parsed = JSON.parse(failure.responseBody); return typeof parsed.message === "string" ? parsed.message : undefined; } catch { return undefined; } })()
+        : undefined;
+      if (status === 402) return { reply: message || "Siya is temporarily unavailable because AI credits have run out. Please use the appointment form to book now.", booked: false };
+      if (status === 403) return { reply: message || "Siya is currently unavailable. Please use the appointment form to book now.", booked: false };
+      console.error("assistantChat failed", failure);
+      return { reply: "Siya couldn't complete this request. Please use the appointment form to book now.", booked: false };
     }
   });
