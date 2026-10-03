@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useSuspenseQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { updateAppointmentStatus, getReceptionReview } from "@/lib/clinic.functions";
@@ -21,24 +21,19 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  loader: async ({ context }) => {
-    await context.queryClient.ensureQueryData({
-      queryKey: ["dashboard-stats"],
-      queryFn: () => getDashboardStats(),
-    });
-  },
   component: DashboardPage,
 });
 
 function DashboardPage() {
   const queryClient = useQueryClient();
-  const { data } = useSuspenseQuery({
+  const statsQuery = useQuery({
     queryKey: ["dashboard-stats"],
     queryFn: () => getDashboardStats(),
   });
+  const data = statsQuery.data;
   const [doctorFilter, setDoctorFilter] = useState<string>("all");
-  const isDoctor = data.roles.includes("doctor");
-  const reception = !isDoctor;
+  const isDoctor = data?.roles.includes("doctor") ?? false;
+  const reception = Boolean(data) && !isDoctor;
   const reviewQuery = useQuery({
     queryKey: ["reception-review"],
     queryFn: () => getReceptionReview(),
@@ -52,6 +47,8 @@ function DashboardPage() {
     ...(reviewQuery.data?.voiceMessages ?? []).map((message) => ({ id: `voice-${message.id}`, name: message.patients?.full_name ?? "Patient", body: message.body, channel: "Voice chat", at: message.created_at })),
     ...(reviewQuery.data?.whatsappMessages ?? []).map((message) => ({ id: `wa-${message.id}`, name: `WhatsApp ···${message.phone.replace(/\D/g, "").slice(-4)}`, body: message.body ?? "Unsupported message", channel: "WhatsApp", at: message.created_at })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20);
+
+  if (statsQuery.isLoading || !data) return <div className="container mx-auto px-4 py-10 text-muted-foreground">Loading clinic dashboard…</div>;
 
   useEffect(() => {
     const channel = supabase
@@ -196,7 +193,7 @@ function DashboardPage() {
             <div className="mb-4 flex gap-2" role="group" aria-label="Appointment status">
               {(["all", "scheduled", "cancelled"] as const).map((status) => (
                 <Button key={status} size="sm" variant={reviewFilter === status ? "default" : "outline"} onClick={() => setReviewFilter(status)}>
-                  {status === "cancelled" && <XCircle className="mr-1 h-3.5 w-3.5" />}{status[0].toUpperCase() + status.slice(1)} ({status === "all" ? reviewAppointments.length : reviewAppointments.filter((visit) => visit.status === status).length})
+                  {status === "cancelled" && <XCircle className="mr-1 h-3.5 w-3.5" />}{status.charAt(0).toUpperCase() + status.slice(1)} ({status === "all" ? reviewAppointments.length : reviewAppointments.filter((visit) => visit.status === status).length})
                 </Button>
               ))}
             </div>
