@@ -2,9 +2,9 @@
 
 - [x] Refresh the clinic page for skincare and rename the patient booking entry Voice Chat Bot
 - [ ] Publish the refreshed GlowCare app
-- [ ] Provision separate staff and doctor accounts (blocked: account email addresses and doctor identity needed)
-- [ ] Repair Siya voice-chat booking so repeated slot requests stop and confirmed slots create appointments; verify a real booking in portal
-- [ ] Give reception a single review view for appointments, cancellations, and patient messages
+- [ ] Provision separate doctor account (blocked: doctor email address and doctor identity needed); demo receptionist account is active
+- [x] Repair Siya voice-chat booking so repeated slot requests stop and confirmed slots create appointments; verified a real booking in portal and dashboard
+- [x] Give reception a single review view for appointments, cancellations, and patient messages
 
 - [x] Public booking page with 30-minute slots
 - [x] Staff dashboard with attendance tick-off + Excel export
@@ -33,5 +33,5 @@
 - [x] Add a separate installable patient portal entry with a scannable QR code
 - [x] Connect patient portal voice booking to the same live appointment records and staff dashboard
 - [x] Verify Siya's confirmed booking receipt and patient portal against the shared clinic appointment record
-- [ ] Verify signed-in staff dashboard view of Siya bookings (blocked: no staff-role account available)
+- [x] Verify signed-in reception dashboard view of Siya bookings
 - [x] Review Clinic Companion patient/staff experience and implement prioritized access improvements
