@@ -117,13 +117,13 @@ export const assistantChat = createServerFn({ method: "POST" })
     // This keeps the booking flow usable when conversational AI is unavailable.
     const userWords = data.messages.filter((message) => message.role === "user").map((message) => message.content);
     const allWords = userWords.join(" ");
-    const dateMatch = allWords.match(/\b20\d{2}-\d{2}-\d{2}\b/);
+    const dateMatch = [...allWords.matchAll(/\b20\d{2}-\d{2}-\d{2}\b/g)].at(-1);
     const relativeDate = /\btomorrow\b/i.test(allWords) ? 1 : /\btoday\b/i.test(allWords) ? 0 : null;
     const date = dateMatch?.[0] ?? (relativeDate !== null ? (() => {
       const shifted = new Date(Date.now() + (5.5 + relativeDate * 24) * 60 * 60 * 1000);
       return shifted.toISOString().slice(0, 10);
     })() : null);
-    const timeMatch = allWords.match(/\b(1[0-2]|0?[1-9]):([0-5]\d)\s*(am|pm)\b/i);
+    const timeMatch = [...allWords.matchAll(/\b(1[0-2]|0?[1-9]):([0-5]\d)\s*(am|pm)\b/gi)].at(-1);
     const slot = timeMatch ? `${String((Number(timeMatch[1]) % 12) + (timeMatch[3]?.toLowerCase() === "pm" ? 12 : 0)).padStart(2, "0")}:${timeMatch[2]}` : null;
     const doctors = await listDoctors();
     const doctor = doctors.find((item) => allWords.toLowerCase().includes(item.full_name.toLowerCase()) || allWords.toLowerCase().includes(item.full_name.toLowerCase().replace(/^dr\.?\s*/, "")));
