@@ -48,8 +48,6 @@ function DashboardPage() {
     ...(reviewQuery.data?.whatsappMessages ?? []).map((message) => ({ id: `wa-${message.id}`, name: `WhatsApp ···${message.phone.replace(/\D/g, "").slice(-4)}`, body: message.body ?? "Unsupported message", channel: "WhatsApp", at: message.created_at })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20);
 
-  if (statsQuery.isLoading || !data) return <div className="container mx-auto px-4 py-10 text-muted-foreground">Loading clinic dashboard…</div>;
-
   useEffect(() => {
     const channel = supabase
       .channel("clinic-dashboard-appointments")
@@ -60,6 +58,8 @@ function DashboardPage() {
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [queryClient]);
+
+  if (statsQuery.isLoading || !data) return <div className="container mx-auto px-4 py-10 text-muted-foreground">Loading clinic dashboard…</div>;
 
   const stats = [
     { label: "Patients", value: data.patientsCount, icon: Users, href: "/patients" },
