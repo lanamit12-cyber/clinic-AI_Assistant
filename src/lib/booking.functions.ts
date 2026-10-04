@@ -137,6 +137,7 @@ export const assistantChat = createServerFn({ method: "POST" })
         : !notes ? "What is the reason for your visit?"
         : null;
       if (answer) { await record(answer); return { reply: answer, booked: false }; }
+      if (!date || !slot || !doctor || !notes) return { reply: "Please provide your date, time, doctor and visit reason.", booked: false };
       const { slotAvailability } = await import("./booking.server");
       const { allSlots, formatSlot, slotToISO } = await import("./slots");
       if (!allSlots().includes(slot) || new Date(slotToISO(date, slot)).getTime() <= Date.now()) {
