@@ -14,8 +14,12 @@ const publishedPatientUrl = "https://clinic-buddy-aide.lovable.app/patient-app";
 export function PatientPortalAccess({ compact = false }: { compact?: boolean }) {
   const portalUrl = publishedPatientUrl;
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
+  const [ios, setIos] = useState(false);
+  const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
+    setInstalled(window.matchMedia("(display-mode: standalone)").matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone));
+    setIos(/iPad|iPhone|iPod/.test(navigator.userAgent));
     const onInstall = (event: Event) => {
       event.preventDefault();
       setInstallPrompt(event as InstallPromptEvent);
@@ -57,6 +61,7 @@ export function PatientPortalAccess({ compact = false }: { compact?: boolean }) 
               </Button>
             )}
           </div>
+          {ios && !installed && !installPrompt && <p className="text-xs text-muted-foreground">On iPhone, tap Share in Safari, then Add to Home Screen.</p>}
         </div>
       </CardContent>
     </Card>
