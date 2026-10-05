@@ -142,3 +142,7 @@
     color: var(--color-foreground);
   }
 }
+
+@media (display-mode: standalone) {
+  .standalone-staff-entry { display: none; }
+}

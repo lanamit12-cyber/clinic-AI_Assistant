@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { CalendarCheck, MessageCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,11 +20,20 @@ export const Route = createFileRoute("/patient-app")({
 });
 
 function PatientAppPage() {
-  const [signedIn, setSignedIn] = useState(false);
+  const navigate = useNavigate();
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)));
-  }, []);
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      if (data.session) void navigate({ to: "/my-appointments", replace: true });
+      else setSignedIn(false);
+    });
+    return () => { active = false; };
+  }, [navigate]);
+
+  if (signedIn === null) return <div className="flex min-h-[60vh] items-center justify-center text-muted-foreground">Opening your portal…</div>;
 
   return (
     <div className="container mx-auto px-4 py-10 lg:px-8">
@@ -36,7 +45,7 @@ function PatientAppPage() {
             Sign in to book with Siya by voice, view upcoming visits, and manage your appointments privately.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Button asChild><Link to={signedIn ? "/my-appointments" : "/auth"}>{signedIn ? "Open my portal" : "Patient sign in"}</Link></Button>
+            <Button asChild><Link to="/auth">Patient sign in</Link></Button>
             <Button asChild variant="outline"><Link to="/book">Voice Chat Bot</Link></Button>
           </div>
         </div>

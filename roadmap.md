@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Make the patient companion open directly into the signed-in portal, with Siya booking and the same live records
+- [x] Keep the QR entry and phone installation without caching private appointment pages
 - [x] Refresh the clinic page for skincare and rename the patient booking entry Voice Chat Bot
 - [ ] Publish the refreshed GlowCare app
 - [ ] Provision separate doctor account (blocked: doctor email address and doctor identity needed); demo receptionist account is active

@@ -27,6 +27,7 @@ async function landingRoute(): Promise<"/dashboard" | "/my-appointments"> {
   const { data } = await supabase.auth.getUser();
   if (!data.user) return "/my-appointments";
   const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", data.user.id);
+  if (window.matchMedia("(display-mode: standalone)").matches && (roles ?? []).some((r) => r.role === "patient")) return "/my-appointments";
   const isStaff = (roles ?? []).some((r) =>
     ["admin", "staff", "doctor", "receptionist"].includes(r.role as string),
   );
@@ -136,7 +137,7 @@ function AuthPage() {
               </form>
             </TabsContent>
           </Tabs>
-          <div className="mt-6 border-t border-border pt-5">
+          <div className="mt-6 border-t border-border pt-5 standalone-staff-entry">
             <p className="mb-3 text-center text-sm font-medium text-muted-foreground">Clinic staff</p>
             <div className="grid grid-cols-2 gap-2">
               <Button asChild variant="outline">
