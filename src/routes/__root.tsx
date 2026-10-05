@@ -17,7 +17,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu, Sparkles } from "lucide-react";
+import { CalendarDays, Menu, Mic, Sparkles, UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyAccess } from "@/lib/clinic.functions";
 import type { ClinicRole } from "@/lib/access";
@@ -102,6 +102,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
       { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/glowcare-192.png" },
     ],
   }),
   shellComponent: RootShell,
@@ -129,18 +130,30 @@ function RootComponent() {
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
-      void navigator.serviceWorker.register("/sw.js");
+      void navigator.serviceWorker.getRegistrations().then((registrations) => {
+        for (const registration of registrations) {
+          if (registration.active?.scriptURL.endsWith("/sw.js")) void registration.unregister();
+        }
+      });
     }
   }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
       <div className="min-h-screen flex flex-col bg-background">
-        <Header />
+        <div className="clinic-chrome"><Header /></div>
+        <div className="patient-app-chrome border-b border-border bg-card px-5 py-4">
+          <Link to="/patient-app" className="flex items-center gap-2 font-serif text-xl font-semibold text-primary"><Sparkles className="h-5 w-5" /> GlowCare</Link>
+        </div>
         <main className="flex-1">
           <Outlet />
         </main>
-        <Footer />
+        <div className="clinic-chrome"><Footer /></div>
+        <nav className="patient-app-chrome sticky bottom-0 z-50 grid grid-cols-3 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]" aria-label="Patient app navigation">
+          <Link to="/my-appointments" className="flex min-h-16 flex-col items-center justify-center gap-1 text-xs text-primary"><CalendarDays className="h-5 w-5" /> Visits</Link>
+          <Link to="/book" className="flex min-h-16 flex-col items-center justify-center gap-1 text-xs text-primary"><Mic className="h-5 w-5" /> Siya</Link>
+          <Button variant="ghost" className="h-16 flex-col gap-1 rounded-none text-xs text-primary" onClick={async () => { queryClient.clear(); await supabase.auth.signOut(); window.location.replace("/patient-app"); }}><UserRound className="h-5 w-5" /> Sign out</Button>
+        </nav>
       </div>
       <Toaster />
     </QueryClientProvider>

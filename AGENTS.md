@@ -12,3 +12,4 @@
 - Keep Siya's AI call and run-ID fetch server-only, and derive booked receipts from saved appointments rather than generated text; this prevents false confirmations and duplicate tool-step bookings.
 - Keep reception review data in authenticated server functions with a staff-role check; patient messages and clinic appointments are private.
 - Parse explicit patient booking details before invoking Siya's AI, and save only after a separate confirmation; booking remains available during AI outages.
+- Keep the installable patient experience on the existing authenticated portal and booking routes; this preserves one appointment source and patient-only access.

@@ -14,8 +14,12 @@ const publishedPatientUrl = "https://clinic-buddy-aide.lovable.app/patient-app";
 export function PatientPortalAccess({ compact = false }: { compact?: boolean }) {
   const portalUrl = publishedPatientUrl;
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
+  const [ios, setIos] = useState(false);
+  const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
+    setInstalled(window.matchMedia("(display-mode: standalone)").matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone));
+    setIos(/iPad|iPhone|iPod/.test(navigator.userAgent));
     const onInstall = (event: Event) => {
       event.preventDefault();
       setInstallPrompt(event as InstallPromptEvent);
@@ -39,11 +43,11 @@ export function PatientPortalAccess({ compact = false }: { compact?: boolean }) 
           GlowCare on your phone
         </CardTitle>
       </CardHeader>
-      <CardContent className={compact ? "flex items-center gap-4" : "space-y-4 text-center"}>
-        <div className="mx-auto w-fit rounded-md border border-border bg-card p-3">
+      <CardContent className={compact ? "flex flex-col items-center gap-4 sm:flex-row" : "space-y-4 text-center"}>
+        <div className="mx-auto w-fit shrink-0 rounded-md border border-border bg-card p-3">
           <QRCodeSVG value={portalUrl} size={compact ? 112 : 176} level="M" fgColor="currentColor" aria-label="QR code for the GlowCare patient app" />
         </div>
-        <div className={compact ? "min-w-0 space-y-3" : "space-y-3"}>
+        <div className={compact ? "min-w-0 space-y-3 text-center sm:text-left" : "space-y-3"}>
           <p className="text-sm text-muted-foreground">
             Scan to open your private patient portal, book with Siya, and manage visits.
           </p>
@@ -57,6 +61,7 @@ export function PatientPortalAccess({ compact = false }: { compact?: boolean }) 
               </Button>
             )}
           </div>
+          {ios && !installed && !installPrompt && <p className="text-xs text-muted-foreground">On iPhone, tap Share in Safari, then Add to Home Screen.</p>}
         </div>
       </CardContent>
     </Card>

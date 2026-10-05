@@ -142,3 +142,11 @@
     color: var(--color-foreground);
   }
 }
+
+ .patient-app-chrome { display: none; }
+
+@media (display-mode: standalone) {
+  .clinic-chrome { display: none; }
+  .patient-app-chrome { display: grid; }
+  .standalone-staff-entry { display: none; }
+}
