@@ -152,7 +152,7 @@ function RootComponent() {
         <nav className="patient-app-chrome sticky bottom-0 z-50 grid grid-cols-3 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]" aria-label="Patient app navigation">
           <Link to="/my-appointments" className="flex min-h-16 flex-col items-center justify-center gap-1 text-xs text-primary"><CalendarDays className="h-5 w-5" /> Visits</Link>
           <Link to="/book" className="flex min-h-16 flex-col items-center justify-center gap-1 text-xs text-primary"><Mic className="h-5 w-5" /> Siya</Link>
-          <Link to="/auth" className="flex min-h-16 flex-col items-center justify-center gap-1 text-xs text-primary"><UserRound className="h-5 w-5" /> Account</Link>
+          <Button variant="ghost" className="h-16 flex-col gap-1 rounded-none text-xs text-primary" onClick={async () => { queryClient.clear(); await supabase.auth.signOut(); window.location.replace("/patient-app"); }}><UserRound className="h-5 w-5" /> Sign out</Button>
         </nav>
       </div>
       <Toaster />

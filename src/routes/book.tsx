@@ -137,7 +137,7 @@ function BookPage() {
       </div>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Card>
+        <Card className="order-2 lg:order-1">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CalendarCheck className="h-5 w-5 text-primary" />
@@ -237,10 +237,12 @@ function BookPage() {
           </CardContent>
         </Card>
 
-        <VoiceAssistant onBooked={() => {
-          void slotsQuery.refetch();
-          void queryClient.invalidateQueries({ queryKey: ["my-appointments"] });
-        }} />
+        <div className="order-1 min-w-0 lg:order-2">
+          <VoiceAssistant onBooked={() => {
+            void slotsQuery.refetch();
+            void queryClient.invalidateQueries({ queryKey: ["my-appointments"] });
+          }} />
+        </div>
       </div>
     </div>
   );
