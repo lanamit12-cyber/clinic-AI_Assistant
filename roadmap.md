@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Separate patient and clinic sign-in and verify confirmed patient bookings in reception and assigned-doctor views
+- [x] Separate patient and clinic sign-in and verify confirmed patient bookings in reception and assigned-doctor views; verification bookings cancelled
 
 - [x] Build and verify Dr Damle’s private doctor portal, assigned patients, visit history, and upcoming appointments
 
