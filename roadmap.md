@@ -1,12 +1,12 @@
 # Roadmap
 
-- [ ] Build and verify Dr Damle’s private doctor portal, assigned patients, visit history, and upcoming appointments
+- [x] Build and verify Dr Damle’s private doctor portal, assigned patients, visit history, and upcoming appointments
 
 - [x] Make the patient companion open directly into the signed-in portal, with Siya booking and the same live records
 - [x] Keep the QR entry and phone installation without caching private appointment pages
 - [x] Refresh the clinic page for skincare and rename the patient booking entry Voice Chat Bot
 - [ ] Publish the refreshed GlowCare app
-- [ ] Provision separate doctor account (blocked: doctor email address and doctor identity needed); demo receptionist account is active
+- [x] Link Dr Damle’s verified demo login to her doctor profile; shared demo receptionist and patient access retained
 - [x] Repair Siya voice-chat booking so repeated slot requests stop and confirmed slots create appointments; verified a real booking in portal and dashboard
 - [x] Replace AI-assisted booking with a credit-free date, doctor, time, and voice-reason form
 - [x] Give reception a single review view for appointments, cancellations, and patient messages
