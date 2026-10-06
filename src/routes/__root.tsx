@@ -193,7 +193,7 @@ function Header() {
   const isAuthPage = pathname === "/auth";
   const isAuthenticated = !!session;
   const roles = accessQuery.data?.roles ?? [];
-  const visibleNavItems = navItems.filter((item) => item.roles.some((role) => roles.includes(role)));
+  const visibleNavItems = navItems.filter((item) => item.roles.some((role) => roles.includes(role)) && (!roles.includes("doctor") || ["/doctor-portal", "/patients", "/appointments"].includes(item.to)));
 
   async function handleSignOut() {
     await queryClient.cancelQueries();
