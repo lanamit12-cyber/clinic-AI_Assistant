@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,9 +13,9 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/patients")({
   head: () => ({
     meta: [
-      { title: "Patients — Clinic Assistant" },
+      { title: "Patient Directory — GlowCare Skin Clinic" },
       { name: "description", content: "Manage clinic patients and their records." },
-      { property: "og:title", content: "Patients — Clinic Assistant" },
+      { property: "og:title", content: "Patient Directory — GlowCare Skin Clinic" },
       { property: "og:description", content: "Manage clinic patients and their records." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -27,8 +27,13 @@ export const Route = createFileRoute("/_authenticated/patients")({
       queryFn: () => getPatients(),
     });
   },
-  component: PatientsPage,
+  component: PatientsLayout,
 });
+
+function PatientsLayout() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  return pathname.replace(/\/$/, "") === "/patients" ? <PatientsPage /> : <Outlet />;
+}
 
 function PatientsPage() {
   const { data, refetch } = useSuspenseQuery({

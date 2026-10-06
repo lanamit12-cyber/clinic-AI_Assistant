@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,14 +20,20 @@ export const Route = createFileRoute("/auth")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: AuthPage,
+  component: AuthLayout,
 });
 
-async function landingRoute(): Promise<"/dashboard" | "/my-appointments"> {
+function AuthLayout() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  return pathname.replace(/\/$/, "") === "/auth" ? <AuthPage /> : <Outlet />;
+}
+
+async function landingRoute(): Promise<"/doctor-portal" | "/dashboard" | "/my-appointments"> {
   const { data } = await supabase.auth.getUser();
   if (!data.user) return "/my-appointments";
   const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", data.user.id);
   if (window.matchMedia("(display-mode: standalone)").matches && (roles ?? []).some((r) => r.role === "patient")) return "/my-appointments";
+  if ((roles ?? []).some((r) => r.role === "doctor")) return "/doctor-portal";
   const isStaff = (roles ?? []).some((r) =>
     ["admin", "staff", "doctor", "receptionist"].includes(r.role as string),
   );

@@ -21,7 +21,7 @@ export function StaffLogin({ role }: StaffLoginProps) {
       if (!data.user) return;
       const { data: rows } = await supabase.from("user_roles").select("role").eq("user_id", data.user.id);
       const roles = (rows ?? []).map((row) => row.role as ClinicRole);
-      if (roles.includes(role) || roles.includes("admin")) navigate({ to: "/dashboard", replace: true });
+      if (roles.includes(role) || roles.includes("admin")) navigate({ to: role === "doctor" && roles.includes("doctor") ? "/doctor-portal" : "/dashboard", replace: true });
     });
   }, [navigate, role]);
 
@@ -58,7 +58,7 @@ export function StaffLogin({ role }: StaffLoginProps) {
       return;
     }
 
-    navigate({ to: "/dashboard", replace: true });
+    navigate({ to: isDoctor && roles.includes("doctor") ? "/doctor-portal" : "/dashboard", replace: true });
   }
 
   const Icon = isDoctor ? Stethoscope : UserRoundCheck;

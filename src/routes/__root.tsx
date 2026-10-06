@@ -160,8 +160,9 @@ function RootComponent() {
   );
 }
 
-const navItems: Array<{ label: string; to: "/dashboard" | "/patients" | "/appointments" | "/doctors" | "/reminders" | "/exports" | "/inbox" | "/my-appointments"; roles: ClinicRole[] }> = [
-  { label: "Dashboard", to: "/dashboard", roles: ["admin", "staff", "doctor", "receptionist"] },
+const navItems: Array<{ label: string; to: "/doctor-portal" | "/dashboard" | "/patients" | "/appointments" | "/doctors" | "/reminders" | "/exports" | "/inbox" | "/my-appointments"; roles: ClinicRole[] }> = [
+  { label: "Doctor portal", to: "/doctor-portal", roles: ["doctor"] },
+  { label: "Dashboard", to: "/dashboard", roles: ["admin", "staff", "receptionist"] },
   { label: "Patient portal", to: "/my-appointments", roles: ["patient"] },
   { label: "Patients", to: "/patients", roles: ["admin", "staff", "doctor", "receptionist"] },
   { label: "Appointments", to: "/appointments", roles: ["admin", "staff", "doctor", "receptionist"] },
@@ -192,7 +193,7 @@ function Header() {
   const isAuthPage = pathname === "/auth";
   const isAuthenticated = !!session;
   const roles = accessQuery.data?.roles ?? [];
-  const visibleNavItems = navItems.filter((item) => item.roles.some((role) => roles.includes(role)));
+  const visibleNavItems = navItems.filter((item) => item.roles.some((role) => roles.includes(role)) && (!roles.includes("doctor") || ["/doctor-portal", "/patients", "/appointments"].includes(item.to)));
 
   async function handleSignOut() {
     await queryClient.cancelQueries();

@@ -16,6 +16,7 @@ import { Route as BookRouteImport } from './routes/book'
 import { Route as PatientAppRouteImport } from './routes/patient-app'
 import { Route as AuthenticatedAppointmentsRouteImport } from './routes/_authenticated/appointments'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedDoctorPortalRouteImport } from './routes/_authenticated/doctor-portal'
 import { Route as AuthenticatedDoctorsRouteImport } from './routes/_authenticated/doctors'
 import { Route as AuthenticatedExportsRouteImport } from './routes/_authenticated/exports'
 import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
@@ -64,6 +65,12 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedDoctorPortalRoute =
+  AuthenticatedDoctorPortalRouteImport.update({
+    id: '/doctor-portal',
+    path: '/doctor-portal',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedDoctorsRoute = AuthenticatedDoctorsRouteImport.update({
   id: '/doctors',
   path: '/doctors',
@@ -136,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/patient-app': typeof PatientAppRoute
   '/appointments': typeof AuthenticatedAppointmentsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/doctor-portal': typeof AuthenticatedDoctorPortalRoute
   '/doctors': typeof AuthenticatedDoctorsRoute
   '/exports': typeof AuthenticatedExportsRoute
   '/inbox': typeof AuthenticatedInboxRoute
@@ -156,6 +164,7 @@ export interface FileRoutesByTo {
   '/patient-app': typeof PatientAppRoute
   '/appointments': typeof AuthenticatedAppointmentsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/doctor-portal': typeof AuthenticatedDoctorPortalRoute
   '/doctors': typeof AuthenticatedDoctorsRoute
   '/exports': typeof AuthenticatedExportsRoute
   '/inbox': typeof AuthenticatedInboxRoute
@@ -178,6 +187,7 @@ export interface FileRoutesById {
   '/patient-app': typeof PatientAppRoute
   '/_authenticated/appointments': typeof AuthenticatedAppointmentsRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/doctor-portal': typeof AuthenticatedDoctorPortalRoute
   '/_authenticated/doctors': typeof AuthenticatedDoctorsRoute
   '/_authenticated/exports': typeof AuthenticatedExportsRoute
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
@@ -200,6 +210,7 @@ export interface FileRouteTypes {
     | '/patient-app'
     | '/appointments'
     | '/dashboard'
+    | '/doctor-portal'
     | '/doctors'
     | '/exports'
     | '/inbox'
@@ -220,6 +231,7 @@ export interface FileRouteTypes {
     | '/patient-app'
     | '/appointments'
     | '/dashboard'
+    | '/doctor-portal'
     | '/doctors'
     | '/exports'
     | '/inbox'
@@ -241,6 +253,7 @@ export interface FileRouteTypes {
     | '/patient-app'
     | '/_authenticated/appointments'
     | '/_authenticated/dashboard'
+    | '/_authenticated/doctor-portal'
     | '/_authenticated/doctors'
     | '/_authenticated/exports'
     | '/_authenticated/inbox'
@@ -315,6 +328,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/doctor-portal': {
+      id: '/_authenticated/doctor-portal'
+      path: '/doctor-portal'
+      fullPath: '/doctor-portal'
+      preLoaderRoute: typeof AuthenticatedDoctorPortalRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/doctors': {
@@ -420,6 +440,7 @@ const AuthenticatedPatientsRouteWithChildren =
 interface AuthenticatedRouteChildren {
   AuthenticatedAppointmentsRoute: typeof AuthenticatedAppointmentsRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedDoctorPortalRoute: typeof AuthenticatedDoctorPortalRoute
   AuthenticatedDoctorsRoute: typeof AuthenticatedDoctorsRoute
   AuthenticatedExportsRoute: typeof AuthenticatedExportsRoute
   AuthenticatedInboxRoute: typeof AuthenticatedInboxRoute
@@ -431,6 +452,7 @@ interface AuthenticatedRouteChildren {
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAppointmentsRoute: AuthenticatedAppointmentsRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedDoctorPortalRoute: AuthenticatedDoctorPortalRoute,
   AuthenticatedDoctorsRoute: AuthenticatedDoctorsRoute,
   AuthenticatedExportsRoute: AuthenticatedExportsRoute,
   AuthenticatedInboxRoute: AuthenticatedInboxRoute,

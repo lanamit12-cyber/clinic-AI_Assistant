@@ -457,6 +457,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      current_linked_doctor: { Args: never; Returns: string }
+      doctor_has_patient: { Args: { patient: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -465,6 +467,7 @@ export type Database = {
         Returns: boolean
       }
       is_clinic_staff: { Args: { _user_id: string }; Returns: boolean }
+      reception_record_access: { Args: never; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "staff" | "doctor" | "receptionist" | "patient"

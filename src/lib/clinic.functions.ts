@@ -102,10 +102,10 @@ export const getPatients = createServerFn({ method: "GET" }).middleware([require
 
 export const getPatient = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data) => z.object({ id: z.string() }).parse(data))
+  .inputValidator((data) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const access = await requireRole(context.userId, ["admin", "staff", "doctor", "receptionist"]);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const supabaseAdmin = context.supabase;
     if (access.roles.includes("doctor")) {
       if (!access.doctorId) throw new Error("This doctor account is not linked to a doctor record.");
       const { data: assigned } = await supabaseAdmin
@@ -117,7 +117,7 @@ export const getPatient = createServerFn({ method: "GET" })
         .maybeSingle();
       if (!assigned) throw new Error("You do not have access to this patient.");
     }
-    const [{ data: patient }, { data: appointments }, { data: prescriptions }, { data: invoices }] = await Promise.all([
+    const [patientResult, appointmentResult, prescriptionResult, invoiceResult] = await Promise.all([
       supabaseAdmin.from("patients").select("*").eq("id", data.id).single(),
       supabaseAdmin
         .from("appointments")
@@ -139,7 +139,8 @@ export const getPatient = createServerFn({ method: "GET" })
             .eq("patient_id", data.id)
             .order("created_at", { ascending: false }),
     ]);
-    return { patient, appointments: appointments ?? [], prescriptions: prescriptions ?? [], invoices: invoices ?? [] };
+    if (patientResult.error || appointmentResult.error || prescriptionResult.error || ("error" in invoiceResult && invoiceResult.error)) throw new Error("Could not load this patient record.");
+    return { patient: patientResult.data, appointments: appointmentResult.data ?? [], prescriptions: prescriptionResult.data ?? [], invoices: invoiceResult.data ?? [] };
   });
 
 export const createPatient = createServerFn({ method: "POST" })
