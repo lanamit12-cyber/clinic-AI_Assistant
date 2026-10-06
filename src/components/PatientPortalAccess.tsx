@@ -49,7 +49,7 @@ export function PatientPortalAccess({ compact = false }: { compact?: boolean }) 
         </div>
         <div className={compact ? "min-w-0 space-y-3 text-center sm:text-left" : "space-y-3"}>
           <p className="text-sm text-muted-foreground">
-            Scan to open your private patient portal, book with Siya, and manage visits.
+            Scan to open your private patient portal, book without AI credits, and manage visits.
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button asChild variant="outline" size="sm">
