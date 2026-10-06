@@ -13,3 +13,4 @@
 - Keep reception review data in authenticated server functions with a staff-role check; patient messages and clinic appointments are private.
 - Parse explicit patient booking details before invoking Siya's AI, and save only after a separate confirmation; booking remains available during AI outages.
 - Keep the installable patient experience on the existing authenticated portal and booking routes; this preserves one appointment source and patient-only access.
+- Resolve doctor portal scope from the authenticated account’s doctor link and enforce it in both server reads and row policies; browser-supplied doctor IDs must never expand patient access.
