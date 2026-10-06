@@ -341,6 +341,41 @@ export type Database = {
           },
         ]
       }
+      receptionist_requests: {
+        Row: {
+          created_at: string
+          email: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "receptionist_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -468,6 +503,10 @@ export type Database = {
       }
       is_clinic_staff: { Args: { _user_id: string }; Returns: boolean }
       reception_record_access: { Args: never; Returns: boolean }
+      review_receptionist_request: {
+        Args: { approve: boolean; target_user: string }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "staff" | "doctor" | "receptionist" | "patient"
