@@ -161,7 +161,8 @@ function RootComponent() {
   );
 }
 
-const navItems: Array<{ label: string; to: "/doctor-portal" | "/dashboard" | "/patients" | "/appointments" | "/doctors" | "/reminders" | "/exports" | "/inbox" | "/my-appointments"; roles: ClinicRole[] }> = [
+const navItems: Array<{ label: string; to: "/doctor-portal" | "/dashboard" | "/patients" | "/appointments" | "/doctors" | "/reminders" | "/exports" | "/inbox" | "/my-appointments" | "/staff-accounts"; roles: ClinicRole[] }> = [
+  { label: "Staff accounts", to: "/staff-accounts", roles: ["admin", "staff", "receptionist"] },
   { label: "Doctor portal", to: "/doctor-portal", roles: ["doctor"] },
   { label: "Dashboard", to: "/dashboard", roles: ["admin", "staff", "receptionist"] },
   { label: "Patient portal", to: "/my-appointments", roles: ["patient"] },

@@ -17,12 +17,13 @@ export const Route = createFileRoute("/clinic-login")({
 
 function ClinicLogin() {
   return <div className="container mx-auto max-w-3xl px-4 py-12">
-    <h1 className="text-3xl font-semibold">GlowCare clinic sign in</h1>
+    <h1 className="text-3xl font-semibold">GlowCare Skin Clinic login</h1>
     <div className="my-8 grid gap-4 sm:grid-cols-2">
       <section className="border-y border-border py-6">
         <UserRoundCheck className="mb-3 h-6 w-6 text-primary" />
         <h2 className="mb-4 text-xl font-semibold">Reception</h2>
         <Button asChild><Link to="/auth/receptionist">Receptionist sign in</Link></Button>
+        <Button asChild variant="outline" className="mt-3"><Link to="/receptionist-signup">Create receptionist account</Link></Button>
       </section>
       <section className="border-y border-border py-6">
         <Stethoscope className="mb-3 h-6 w-6 text-primary" />

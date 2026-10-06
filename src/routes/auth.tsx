@@ -140,6 +140,10 @@ function AuthPage() {
               </form>
             </TabsContent>
           </Tabs>
+          <div className="mt-6 border-t border-border pt-5 text-center">
+            <Button asChild variant="outline" className="w-full"><Link to="/clinic-login">GlowCare Skin Clinic login</Link></Button>
+            <Link to="/receptionist-signup" className="mt-3 inline-block text-sm text-primary hover:underline">Create receptionist account</Link>
+          </div>
         </CardContent>
       </Card>
     </div>

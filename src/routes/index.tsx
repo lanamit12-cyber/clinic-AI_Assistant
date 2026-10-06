@@ -33,6 +33,7 @@ function HomePage() {
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Button asChild size="lg" className="gap-2"><Link to="/book"><Mic className="h-4 w-4" /> Voice Chat Bot <ArrowRight className="h-4 w-4" /></Link></Button>
               <Button asChild size="lg" variant="outline"><Link to="/patient-app">Patient portal</Link></Button>
+               <Button asChild size="lg" variant="outline"><Link to="/clinic-login">Skin Clinic login</Link></Button>
             </div>
             <p className="mt-5 text-sm text-muted-foreground">Siya speaks English, हिंदी &amp; मराठी</p>
           </div>
