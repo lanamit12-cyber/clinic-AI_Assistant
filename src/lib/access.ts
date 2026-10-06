@@ -2,7 +2,8 @@ export type ClinicRole = "admin" | "staff" | "doctor" | "receptionist" | "patien
 
 export const staffRoles: ClinicRole[] = ["admin", "staff", "doctor", "receptionist"];
 
-export function landingPath(roles: ClinicRole[]): "/dashboard" | "/my-appointments" | "/auth" {
+export function landingPath(roles: ClinicRole[]): "/doctor-portal" | "/dashboard" | "/my-appointments" | "/auth" {
+  if (roles.includes("doctor")) return "/doctor-portal";
   if (roles.some((role) => staffRoles.includes(role))) return "/dashboard";
   if (roles.includes("patient")) return "/my-appointments";
   return "/auth";
@@ -12,6 +13,7 @@ export function canOpenStaffPath(pathname: string, roles: ClinicRole[]): boolean
   const isAdmin = roles.includes("admin");
   const isReception = isAdmin || roles.includes("staff") || roles.includes("receptionist");
   const isDoctor = roles.includes("doctor");
+  if (pathname === "/doctor-portal") return isDoctor;
 
   if (pathname === "/my-appointments") return roles.includes("patient");
   if (pathname === "/doctors") return isAdmin;
