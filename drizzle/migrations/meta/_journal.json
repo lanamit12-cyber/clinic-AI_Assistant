@@ -43,6 +43,13 @@
       "when": 1791269676989,
       "tag": "0005_private_doctor_patient_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791272212059,
+      "tag": "0006_receptionist_registration_approval",
+      "breakpoints": true
     }
   ]
 }

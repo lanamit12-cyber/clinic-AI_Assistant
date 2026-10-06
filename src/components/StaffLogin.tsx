@@ -88,6 +88,7 @@ export function StaffLogin({ role }: StaffLoginProps) {
               {isLoading ? "Signing in…" : `Sign in as ${isDoctor ? "doctor" : "receptionist"}`}
             </Button>
           </form>
+          {!isDoctor && <Button asChild variant="outline" className="mt-4 w-full"><Link to="/receptionist-signup">Create receptionist account</Link></Button>}
           <div className="mt-5 flex items-center justify-center gap-3 text-sm">
             <Link to={isDoctor ? "/auth/receptionist" : "/auth/doctor"} className="text-primary hover:underline">
               {isDoctor ? "Receptionist sign in" : "Doctor sign in"}
