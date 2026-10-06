@@ -31,7 +31,9 @@ async function doctorPatientIds(doctorId: string) {
 export const getDashboardStats = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const access = await requireRole(context.userId, ["admin", "staff", "doctor", "receptionist"]);
+    const { data: roleRows, error: roleError } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId);
+    if (roleError || !roleRows?.some((row) => ["admin", "staff", "receptionist"].includes(row.role))) throw new Error("Reception access is required.");
+    const access = { roles: roleRows.map((row) => row.role as ClinicRole).filter((role) => role !== "doctor"), doctorId: null as string | null };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     let todayQuery = supabaseAdmin
       .from("appointments")
