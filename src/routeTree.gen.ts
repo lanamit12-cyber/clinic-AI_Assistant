@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BookRouteImport } from './routes/book'
 import { Route as ClinicLoginRouteImport } from './routes/clinic-login'
 import { Route as PatientAppRouteImport } from './routes/patient-app'
+import { Route as ReceptionistSignupRouteImport } from './routes/receptionist-signup'
 import { Route as AuthenticatedAppointmentsRouteImport } from './routes/_authenticated/appointments'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDoctorPortalRouteImport } from './routes/_authenticated/doctor-portal'
@@ -24,6 +25,7 @@ import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedMyAppointmentsRouteImport } from './routes/_authenticated/my-appointments'
 import { Route as AuthenticatedPatientsRouteImport } from './routes/_authenticated/patients'
 import { Route as AuthenticatedRemindersRouteImport } from './routes/_authenticated/reminders'
+import { Route as AuthenticatedStaffAccountsRouteImport } from './routes/_authenticated/staff-accounts'
 import { Route as AuthDoctorRouteImport } from './routes/auth.doctor'
 import { Route as AuthReceptionistRouteImport } from './routes/auth.receptionist'
 import { Route as AuthenticatedPatientsIdRouteImport } from './routes/_authenticated/patients.$id'
@@ -58,6 +60,11 @@ const ClinicLoginRoute = ClinicLoginRouteImport.update({
 const PatientAppRoute = PatientAppRouteImport.update({
   id: '/patient-app',
   path: '/patient-app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReceptionistSignupRoute = ReceptionistSignupRouteImport.update({
+  id: '/receptionist-signup',
+  path: '/receptionist-signup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAppointmentsRoute =
@@ -108,6 +115,12 @@ const AuthenticatedRemindersRoute = AuthenticatedRemindersRouteImport.update({
   path: '/reminders',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedStaffAccountsRoute =
+  AuthenticatedStaffAccountsRouteImport.update({
+    id: '/staff-accounts',
+    path: '/staff-accounts',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthDoctorRoute = AuthDoctorRouteImport.update({
   id: '/doctor',
   path: '/doctor',
@@ -148,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/book': typeof BookRoute
   '/clinic-login': typeof ClinicLoginRoute
   '/patient-app': typeof PatientAppRoute
+  '/receptionist-signup': typeof ReceptionistSignupRoute
   '/appointments': typeof AuthenticatedAppointmentsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/doctor-portal': typeof AuthenticatedDoctorPortalRoute
@@ -157,6 +171,7 @@ export interface FileRoutesByFullPath {
   '/my-appointments': typeof AuthenticatedMyAppointmentsRoute
   '/patients': typeof AuthenticatedPatientsRouteWithChildren
   '/reminders': typeof AuthenticatedRemindersRoute
+  '/staff-accounts': typeof AuthenticatedStaffAccountsRoute
   '/auth/doctor': typeof AuthDoctorRoute
   '/auth/receptionist': typeof AuthReceptionistRoute
   '/patients/$id': typeof AuthenticatedPatientsIdRoute
@@ -170,6 +185,7 @@ export interface FileRoutesByTo {
   '/book': typeof BookRoute
   '/clinic-login': typeof ClinicLoginRoute
   '/patient-app': typeof PatientAppRoute
+  '/receptionist-signup': typeof ReceptionistSignupRoute
   '/appointments': typeof AuthenticatedAppointmentsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/doctor-portal': typeof AuthenticatedDoctorPortalRoute
@@ -179,6 +195,7 @@ export interface FileRoutesByTo {
   '/my-appointments': typeof AuthenticatedMyAppointmentsRoute
   '/patients': typeof AuthenticatedPatientsRouteWithChildren
   '/reminders': typeof AuthenticatedRemindersRoute
+  '/staff-accounts': typeof AuthenticatedStaffAccountsRoute
   '/auth/doctor': typeof AuthDoctorRoute
   '/auth/receptionist': typeof AuthReceptionistRoute
   '/patients/$id': typeof AuthenticatedPatientsIdRoute
@@ -194,6 +211,7 @@ export interface FileRoutesById {
   '/book': typeof BookRoute
   '/clinic-login': typeof ClinicLoginRoute
   '/patient-app': typeof PatientAppRoute
+  '/receptionist-signup': typeof ReceptionistSignupRoute
   '/_authenticated/appointments': typeof AuthenticatedAppointmentsRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/doctor-portal': typeof AuthenticatedDoctorPortalRoute
@@ -203,6 +221,7 @@ export interface FileRoutesById {
   '/_authenticated/my-appointments': typeof AuthenticatedMyAppointmentsRoute
   '/_authenticated/patients': typeof AuthenticatedPatientsRouteWithChildren
   '/_authenticated/reminders': typeof AuthenticatedRemindersRoute
+  '/_authenticated/staff-accounts': typeof AuthenticatedStaffAccountsRoute
   '/auth/doctor': typeof AuthDoctorRoute
   '/auth/receptionist': typeof AuthReceptionistRoute
   '/_authenticated/patients/$id': typeof AuthenticatedPatientsIdRoute
@@ -218,6 +237,7 @@ export interface FileRouteTypes {
     | '/book'
     | '/clinic-login'
     | '/patient-app'
+    | '/receptionist-signup'
     | '/appointments'
     | '/dashboard'
     | '/doctor-portal'
@@ -227,6 +247,7 @@ export interface FileRouteTypes {
     | '/my-appointments'
     | '/patients'
     | '/reminders'
+    | '/staff-accounts'
     | '/auth/doctor'
     | '/auth/receptionist'
     | '/patients/$id'
@@ -240,6 +261,7 @@ export interface FileRouteTypes {
     | '/book'
     | '/clinic-login'
     | '/patient-app'
+    | '/receptionist-signup'
     | '/appointments'
     | '/dashboard'
     | '/doctor-portal'
@@ -249,6 +271,7 @@ export interface FileRouteTypes {
     | '/my-appointments'
     | '/patients'
     | '/reminders'
+    | '/staff-accounts'
     | '/auth/doctor'
     | '/auth/receptionist'
     | '/patients/$id'
@@ -263,6 +286,7 @@ export interface FileRouteTypes {
     | '/book'
     | '/clinic-login'
     | '/patient-app'
+    | '/receptionist-signup'
     | '/_authenticated/appointments'
     | '/_authenticated/dashboard'
     | '/_authenticated/doctor-portal'
@@ -272,6 +296,7 @@ export interface FileRouteTypes {
     | '/_authenticated/my-appointments'
     | '/_authenticated/patients'
     | '/_authenticated/reminders'
+    | '/_authenticated/staff-accounts'
     | '/auth/doctor'
     | '/auth/receptionist'
     | '/_authenticated/patients/$id'
@@ -287,6 +312,7 @@ export interface RootRouteChildren {
   BookRoute: typeof BookRoute
   ClinicLoginRoute: typeof ClinicLoginRoute
   PatientAppRoute: typeof PatientAppRoute
+  ReceptionistSignupRoute: typeof ReceptionistSignupRoute
   ApiPublicHooksExportAppointmentsRoute: typeof ApiPublicHooksExportAppointmentsRoute
   ApiPublicHooksSendRemindersRoute: typeof ApiPublicHooksSendRemindersRoute
   ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
@@ -334,6 +360,13 @@ declare module '@tanstack/react-router' {
       path: '/patient-app'
       fullPath: '/patient-app'
       preLoaderRoute: typeof PatientAppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/receptionist-signup': {
+      id: '/receptionist-signup'
+      path: '/receptionist-signup'
+      fullPath: '/receptionist-signup'
+      preLoaderRoute: typeof ReceptionistSignupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/appointments': {
@@ -397,6 +430,13 @@ declare module '@tanstack/react-router' {
       path: '/reminders'
       fullPath: '/reminders'
       preLoaderRoute: typeof AuthenticatedRemindersRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/staff-accounts': {
+      id: '/_authenticated/staff-accounts'
+      path: '/staff-accounts'
+      fullPath: '/staff-accounts'
+      preLoaderRoute: typeof AuthenticatedStaffAccountsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/auth/doctor': {
@@ -467,6 +507,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedMyAppointmentsRoute: typeof AuthenticatedMyAppointmentsRoute
   AuthenticatedPatientsRoute: typeof AuthenticatedPatientsRouteWithChildren
   AuthenticatedRemindersRoute: typeof AuthenticatedRemindersRoute
+  AuthenticatedStaffAccountsRoute: typeof AuthenticatedStaffAccountsRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -479,6 +520,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedMyAppointmentsRoute: AuthenticatedMyAppointmentsRoute,
   AuthenticatedPatientsRoute: AuthenticatedPatientsRouteWithChildren,
   AuthenticatedRemindersRoute: AuthenticatedRemindersRoute,
+  AuthenticatedStaffAccountsRoute: AuthenticatedStaffAccountsRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
@@ -504,6 +546,7 @@ const rootRouteChildren: RootRouteChildren = {
   BookRoute: BookRoute,
   ClinicLoginRoute: ClinicLoginRoute,
   PatientAppRoute: PatientAppRoute,
+  ReceptionistSignupRoute: ReceptionistSignupRoute,
   ApiPublicHooksExportAppointmentsRoute: ApiPublicHooksExportAppointmentsRoute,
   ApiPublicHooksSendRemindersRoute: ApiPublicHooksSendRemindersRoute,
   ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,
