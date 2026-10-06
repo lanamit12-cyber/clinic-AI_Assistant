@@ -15,3 +15,5 @@
 - Keep the installable patient experience on the existing authenticated portal and booking routes; this preserves one appointment source and patient-only access.
 - Resolve doctor portal scope from the authenticated account’s doctor link and enforce it in both server reads and row policies; browser-supplied doctor IDs must never expand patient access.
 - Parent auth and patient-directory routes render an Outlet for child paths; this keeps staff sign-in and individual patient records reachable without mounting the parent page’s redirect or list.
+- Select patient versus clinic navigation by the route, not installation mode; patient sign-in lands only in the patient portal while explicit staff sign-in selects reception or doctor access.
+- Reception dashboard reads require a reception role and include clinic-wide appointments, while the doctor portal always remains scoped to the authenticated doctor link; shared demo roles do not change either view’s scope.

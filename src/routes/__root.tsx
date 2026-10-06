@@ -127,6 +127,8 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const patientExperience = ["/patient-app", "/auth", "/book", "/my-appointments"].includes(pathname);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -141,19 +143,18 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <div className="min-h-screen flex flex-col bg-background">
-        <div className="clinic-chrome"><Header /></div>
-        <div className="patient-app-chrome border-b border-border bg-card px-5 py-4">
-          <Link to="/patient-app" className="flex items-center gap-2 font-serif text-xl font-semibold text-primary"><Sparkles className="h-5 w-5" /> GlowCare</Link>
-        </div>
+        {patientExperience ? <div className="border-b border-border bg-card px-5 py-4">
+          <Link to="/patient-app" className="flex items-center gap-2 text-xl font-semibold text-primary"><Sparkles className="h-5 w-5" /> GlowCare Patient App</Link>
+        </div> : <Header />}
         <main className="flex-1">
           <Outlet />
         </main>
-        <div className="clinic-chrome"><Footer /></div>
-        <nav className="patient-app-chrome sticky bottom-0 z-50 grid grid-cols-3 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]" aria-label="Patient app navigation">
+        {!patientExperience && <Footer />}
+        {patientExperience && pathname !== "/auth" && pathname !== "/patient-app" && <nav className="sticky bottom-0 z-50 grid grid-cols-3 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]" aria-label="Patient app navigation">
           <Link to="/my-appointments" className="flex min-h-16 flex-col items-center justify-center gap-1 text-xs text-primary"><CalendarDays className="h-5 w-5" /> Visits</Link>
-          <Link to="/book" className="flex min-h-16 flex-col items-center justify-center gap-1 text-xs text-primary"><Mic className="h-5 w-5" /> Siya</Link>
+          <Link to="/book" className="flex min-h-16 flex-col items-center justify-center gap-1 text-xs text-primary"><Mic className="h-5 w-5" /> Appointment</Link>
           <Button variant="ghost" className="h-16 flex-col gap-1 rounded-none text-xs text-primary" onClick={async () => { queryClient.clear(); await supabase.auth.signOut(); window.location.replace("/patient-app"); }}><UserRound className="h-5 w-5" /> Sign out</Button>
-        </nav>
+        </nav>}
       </div>
       <Toaster />
     </QueryClientProvider>
@@ -193,13 +194,13 @@ function Header() {
   const isAuthPage = pathname === "/auth";
   const isAuthenticated = !!session;
   const roles = accessQuery.data?.roles ?? [];
-  const visibleNavItems = navItems.filter((item) => item.roles.some((role) => roles.includes(role)) && (!roles.includes("doctor") || ["/doctor-portal", "/patients", "/appointments"].includes(item.to)));
+  const visibleNavItems = navItems.filter((item) => item.to !== "/my-appointments" && item.roles.some((role) => roles.includes(role)));
 
   async function handleSignOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();
-    window.location.replace("/auth");
+    window.location.replace("/clinic-login");
   }
 
   return (
@@ -226,9 +227,6 @@ function Header() {
         )}
 
         <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="sm">
-            <Link to="/book">Voice Chat Bot</Link>
-          </Button>
           {!isAuthenticated && (
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
               <Link to="/patient-app">Patient app</Link>
@@ -240,7 +238,7 @@ function Header() {
             </Button>
           ) : !isAuthPage ? (
             <Button asChild size="sm">
-              <Link to="/auth">Sign in</Link>
+              <Link to="/clinic-login">Clinic sign in</Link>
             </Button>
           ) : null}
 

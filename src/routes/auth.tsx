@@ -5,7 +5,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Stethoscope, UserRoundCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -32,12 +31,8 @@ async function landingRoute(): Promise<"/doctor-portal" | "/dashboard" | "/my-ap
   const { data } = await supabase.auth.getUser();
   if (!data.user) return "/my-appointments";
   const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", data.user.id);
-  if (window.matchMedia("(display-mode: standalone)").matches && (roles ?? []).some((r) => r.role === "patient")) return "/my-appointments";
-  if ((roles ?? []).some((r) => r.role === "doctor")) return "/doctor-portal";
-  const isStaff = (roles ?? []).some((r) =>
-    ["admin", "staff", "doctor", "receptionist"].includes(r.role as string),
-  );
-  return isStaff ? "/dashboard" : "/my-appointments";
+  if ((roles ?? []).some((r) => r.role === "patient")) return "/my-appointments";
+  throw new Error("Use clinic sign in for your staff account.");
 }
 
 function AuthPage() {
@@ -46,7 +41,9 @@ function AuthPage() {
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
-      if (data.session) navigate({ to: await landingRoute() });
+      if (data.session) {
+        try { navigate({ to: await landingRoute() }); } catch { toast.error("Use clinic sign in for your staff account."); }
+      }
     });
   }, [navigate]);
 
@@ -63,7 +60,7 @@ function AuthPage() {
       toast.error(error.message);
       return;
     }
-    navigate({ to: await landingRoute() });
+    try { navigate({ to: await landingRoute() }); } catch { toast.error("Use clinic sign in for your staff account."); }
   };
 
   const handleSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -143,17 +140,6 @@ function AuthPage() {
               </form>
             </TabsContent>
           </Tabs>
-          <div className="mt-6 border-t border-border pt-5 standalone-staff-entry">
-            <p className="mb-3 text-center text-sm font-medium text-muted-foreground">Clinic staff</p>
-            <div className="grid grid-cols-2 gap-2">
-              <Button asChild variant="outline">
-                <Link to="/auth/doctor"><Stethoscope className="mr-2 h-4 w-4" />Doctor</Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link to="/auth/receptionist"><UserRoundCheck className="mr-2 h-4 w-4" />Receptionist</Link>
-              </Button>
-            </div>
-          </div>
         </CardContent>
       </Card>
     </div>

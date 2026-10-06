@@ -14,6 +14,7 @@ export function canOpenStaffPath(pathname: string, roles: ClinicRole[]): boolean
   const isReception = isAdmin || roles.includes("staff") || roles.includes("receptionist");
   const isDoctor = roles.includes("doctor");
   if (pathname === "/doctor-portal") return isDoctor;
+  if (pathname === "/dashboard") return isReception;
 
   if (pathname === "/my-appointments") return roles.includes("patient");
   if (pathname === "/doctors") return isAdmin;

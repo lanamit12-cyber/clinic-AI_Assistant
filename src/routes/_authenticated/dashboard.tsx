@@ -29,6 +29,7 @@ function DashboardPage() {
   const statsQuery = useQuery({
     queryKey: ["dashboard-stats"],
     queryFn: () => getDashboardStats(),
+    refetchInterval: 15_000,
   });
   const data = statsQuery.data;
   const [doctorFilter, setDoctorFilter] = useState<string>("all");

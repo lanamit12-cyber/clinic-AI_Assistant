@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BookRouteImport } from './routes/book'
+import { Route as ClinicLoginRouteImport } from './routes/clinic-login'
 import { Route as PatientAppRouteImport } from './routes/patient-app'
 import { Route as AuthenticatedAppointmentsRouteImport } from './routes/_authenticated/appointments'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -47,6 +48,11 @@ const AuthRoute = AuthRouteImport.update({
 const BookRoute = BookRouteImport.update({
   id: '/book',
   path: '/book',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClinicLoginRoute = ClinicLoginRouteImport.update({
+  id: '/clinic-login',
+  path: '/clinic-login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PatientAppRoute = PatientAppRouteImport.update({
@@ -140,6 +146,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteWithChildren
   '/book': typeof BookRoute
+  '/clinic-login': typeof ClinicLoginRoute
   '/patient-app': typeof PatientAppRoute
   '/appointments': typeof AuthenticatedAppointmentsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -161,6 +168,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteWithChildren
   '/book': typeof BookRoute
+  '/clinic-login': typeof ClinicLoginRoute
   '/patient-app': typeof PatientAppRoute
   '/appointments': typeof AuthenticatedAppointmentsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -184,6 +192,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/auth': typeof AuthRouteWithChildren
   '/book': typeof BookRoute
+  '/clinic-login': typeof ClinicLoginRoute
   '/patient-app': typeof PatientAppRoute
   '/_authenticated/appointments': typeof AuthenticatedAppointmentsRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
@@ -207,6 +216,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/book'
+    | '/clinic-login'
     | '/patient-app'
     | '/appointments'
     | '/dashboard'
@@ -228,6 +238,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/book'
+    | '/clinic-login'
     | '/patient-app'
     | '/appointments'
     | '/dashboard'
@@ -250,6 +261,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/book'
+    | '/clinic-login'
     | '/patient-app'
     | '/_authenticated/appointments'
     | '/_authenticated/dashboard'
@@ -273,6 +285,7 @@ export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
   BookRoute: typeof BookRoute
+  ClinicLoginRoute: typeof ClinicLoginRoute
   PatientAppRoute: typeof PatientAppRoute
   ApiPublicHooksExportAppointmentsRoute: typeof ApiPublicHooksExportAppointmentsRoute
   ApiPublicHooksSendRemindersRoute: typeof ApiPublicHooksSendRemindersRoute
@@ -307,6 +320,13 @@ declare module '@tanstack/react-router' {
       path: '/book'
       fullPath: '/book'
       preLoaderRoute: typeof BookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clinic-login': {
+      id: '/clinic-login'
+      path: '/clinic-login'
+      fullPath: '/clinic-login'
+      preLoaderRoute: typeof ClinicLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/patient-app': {
@@ -482,6 +502,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
   BookRoute: BookRoute,
+  ClinicLoginRoute: ClinicLoginRoute,
   PatientAppRoute: PatientAppRoute,
   ApiPublicHooksExportAppointmentsRoute: ApiPublicHooksExportAppointmentsRoute,
   ApiPublicHooksSendRemindersRoute: ApiPublicHooksSendRemindersRoute,
