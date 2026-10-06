@@ -17,3 +17,4 @@
 - Parent auth and patient-directory routes render an Outlet for child paths; this keeps staff sign-in and individual patient records reachable without mounting the parent page’s redirect or list.
 - Select patient versus clinic navigation by the route, not installation mode; patient sign-in lands only in the patient portal while explicit staff sign-in selects reception or doctor access.
 - Reception dashboard reads require a reception role and include clinic-wide appointments, while the doctor portal always remains scoped to the authenticated doctor link; shared demo roles do not change either view’s scope.
+- Receptionist registration requires verified email and existing reception-management approval; public signup metadata never grants staff privileges.
