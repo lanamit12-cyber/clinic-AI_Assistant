@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CalendarDays, Plus, Clock3, CheckCircle2, UserRound } from "lucide-react";
 import { cancelMyAppointment, getMyAccount, getMyAppointments } from "@/lib/clinic.functions";
-import { VoiceAssistant } from "@/components/VoiceAssistant";
 import { PatientPortalAccess } from "@/components/PatientPortalAccess";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -105,10 +104,7 @@ function MyAppointmentsPage() {
       <div className="space-y-6">
         <AppointmentSection title="Upcoming appointments" appointments={upcoming} loading={isLoading} empty="You have no upcoming appointments." onCancel={cancel} />
         <AppointmentSection title="Appointment history" appointments={history} loading={isLoading} empty="Your completed and cancelled visits will appear here." />
-        <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-          <VoiceAssistant onBooked={() => { void queryClient.invalidateQueries({ queryKey: ["my-appointments"] }); }} />
-          <PatientPortalAccess compact />
-        </div>
+        <PatientPortalAccess compact />
       </div>
     </div>
   );

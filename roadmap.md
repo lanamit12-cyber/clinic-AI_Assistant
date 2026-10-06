@@ -6,6 +6,7 @@
 - [ ] Publish the refreshed GlowCare app
 - [ ] Provision separate doctor account (blocked: doctor email address and doctor identity needed); demo receptionist account is active
 - [x] Repair Siya voice-chat booking so repeated slot requests stop and confirmed slots create appointments; verified a real booking in portal and dashboard
+- [x] Replace AI-assisted booking with a credit-free date, doctor, time, and voice-reason form
 - [x] Give reception a single review view for appointments, cancellations, and patient messages
 
 - [x] Public booking page with 30-minute slots

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,8 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CalendarCheck, Sun, Moon, ArrowRight } from "lucide-react";
-import { VoiceAssistant } from "@/components/VoiceAssistant";
+import { CalendarCheck, Sun, Moon, ArrowRight, Mic, MicOff } from "lucide-react";
 import {
   bookAppointment,
   getClinicDoctors,
@@ -25,6 +24,7 @@ import { sessionOf, todayISODate } from "@/lib/slots";
 import { getMyAccount } from "@/lib/clinic.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "@tanstack/react-router";
+import { isListeningSupported, listenOnce } from "@/lib/voice";
 
 export const Route = createFileRoute("/book")({
   head: () => ({
@@ -54,10 +54,35 @@ function BookPage() {
   const [date, setDate] = useState(todayISODate());
   const [doctorId, setDoctorId] = useState<string>("any");
   const [slot, setSlot] = useState<string>("");
+  const [listening, setListening] = useState(false);
+  const [canListen, setCanListen] = useState(false);
+  const stopListenRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)));
+    setCanListen(isListeningSupported());
+    return () => stopListenRef.current();
   }, []);
+
+  async function captureReason() {
+    if (listening) {
+      stopListenRef.current();
+      setListening(false);
+      return;
+    }
+    setListening(true);
+    try {
+      const { promise, stop } = listenOnce("en-IN");
+      stopListenRef.current = stop;
+      const heard = await promise;
+      if (heard) setNotes((current) => current ? `${current} ${heard}` : heard);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Microphone unavailable");
+    } finally {
+      stopListenRef.current = () => {};
+      setListening(false);
+    }
+  }
 
   const accountQuery = useQuery({
     queryKey: ["my-account"],
@@ -129,15 +154,15 @@ function BookPage() {
     <div className="container mx-auto px-4 py-10 lg:px-8">
       <div className="mx-auto max-w-2xl text-center">
         <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          Voice Chat Bot & appointments
+          Book your appointment
         </h1>
         <p className="mt-3 text-muted-foreground">
-          30-minute visits. Morning 10:30 AM – 2:30 PM, evening 6:30 PM – 10:00 PM.
+          Choose a doctor and time, then type or speak your visit reason. No AI credits are needed.
         </p>
       </div>
 
-      <div className="mt-10 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Card className="order-2 lg:order-1">
+      <div className="mx-auto mt-10 max-w-3xl">
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CalendarCheck className="h-5 w-5 text-primary" />
@@ -223,8 +248,22 @@ function BookPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="notes">Anything the doctor should know? (optional)</Label>
-              <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor="notes">Reason for visit (optional)</Label>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={listening ? "default" : "outline"}
+                  onClick={captureReason}
+                  disabled={!canListen}
+                >
+                  {listening ? <MicOff className="mr-2 h-4 w-4" /> : <Mic className="mr-2 h-4 w-4" />}
+                  {listening ? "Stop listening" : "Speak reason"}
+                </Button>
+              </div>
+              <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder="For example: acne consultation" />
+              {listening && <p className="text-xs font-medium text-primary">Listening…</p>}
+              {!canListen && <p className="text-xs text-muted-foreground">Voice input is unavailable in this browser. You can type instead.</p>}
             </div>
 
             <Button
@@ -236,13 +275,6 @@ function BookPage() {
             </Button>
           </CardContent>
         </Card>
-
-        <div className="order-1 min-w-0 lg:order-2">
-          <VoiceAssistant onBooked={() => {
-            void slotsQuery.refetch();
-            void queryClient.invalidateQueries({ queryKey: ["my-appointments"] });
-          }} />
-        </div>
       </div>
     </div>
   );
