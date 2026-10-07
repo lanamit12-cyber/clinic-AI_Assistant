@@ -163,3 +163,63 @@ export function listenOnce(locale: string): {
   recognition.start();
   return { promise, stop: () => recognition.stop() };
 }
+
+/* ------------------------- universal tap-to-speak ------------------------- */
+
+function pickRecorderType(): string {
+  if (typeof MediaRecorder === "undefined") return "";
+  for (const t of ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"]) {
+    if (MediaRecorder.isTypeSupported?.(t)) return t;
+  }
+  return "";
+}
+
+export function isRecordingSupported(): boolean {
+  return typeof window !== "undefined" && typeof MediaRecorder !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
+}
+
+/** True when any tap-to-speak path exists on this device. */
+export function canUseVoiceInput(): boolean {
+  return isListeningSupported() || isRecordingSupported();
+}
+
+/**
+ * Listen once on any platform: uses the browser's built-in listening when present,
+ * otherwise records audio and sends it to the clinic's secure transcription service.
+ */
+export function listenAnywhere(
+  locale: string,
+  transcribe: (audioBase64: string, mimeType: string) => Promise<string>,
+): { promise: Promise<string>; stop: () => void } {
+  if (isListeningSupported()) return listenOnce(locale);
+  if (!isRecordingSupported()) {
+    return { promise: Promise.reject(new Error("Voice input isn't available here. Please type instead.")), stop: () => {} };
+  }
+  let stopFn = () => {};
+  const promise = (async () => {
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      throw new Error("Microphone access was blocked. Please allow the microphone and try again.");
+    }
+    const type = pickRecorderType();
+    const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    const done = new Promise<void>((resolve) => { recorder.onstop = () => resolve(); });
+    const limit = setTimeout(() => recorder.state !== "inactive" && recorder.stop(), 20000);
+    stopFn = () => recorder.state !== "inactive" && recorder.stop();
+    recorder.start();
+    await done;
+    clearTimeout(limit);
+    stream.getTracks().forEach((t) => t.stop());
+    const blob = new Blob(chunks, { type: recorder.mimeType || type || "audio/webm" });
+    if (blob.size < 1000) return "";
+    const buffer = new Uint8Array(await blob.arrayBuffer());
+    let binary = "";
+    for (let i = 0; i < buffer.length; i += 0x8000) binary += String.fromCharCode(...buffer.subarray(i, i + 0x8000));
+    return transcribe(btoa(binary), blob.type);
+  })();
+  return { promise, stop: () => stopFn() };
+}
