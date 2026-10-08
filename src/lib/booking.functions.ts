@@ -42,13 +42,30 @@ export const bookAppointment = createServerFn({ method: "POST" })
         slot: z.string(),
         doctor_id: z.string().optional(),
         notes: z.string().optional(),
+        voice_note: z.object({ audio: z.string().min(1).max(11184812), mimeType: z.enum(["audio/webm", "audio/webm;codecs=opus", "audio/mp4", "audio/ogg", "audio/ogg;codecs=opus"]) }).optional(),
       })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
     const { bookSlot } = await import("./booking.server");
     const account = await accountBookingDetails(context.userId);
-    return bookSlot({ ...data, ...account });
+    const { voice_note, ...details } = data;
+    if (!voice_note) return bookSlot({ ...details, ...account });
+    const bytes = Uint8Array.from(atob(voice_note.audio), (character) => character.charCodeAt(0));
+    if (!bytes.length || bytes.length > 8 * 1024 * 1024) throw new Error("Voice note is empty or too large.");
+    const mimeType = voice_note.mimeType.split(";")[0] ?? "audio/webm";
+    const extension = mimeType === "audio/mp4" ? "m4a" : mimeType === "audio/ogg" ? "ogg" : "webm";
+    const path = `${context.userId}/${crypto.randomUUID()}.${extension}`;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const storage = supabaseAdmin.storage.from("appointment-voice-notes");
+    const { error } = await storage.upload(path, bytes, { contentType: mimeType, upsert: false });
+    if (error) throw new Error("Your voice note couldn't be saved. Please try confirming again.");
+    try {
+      return await bookSlot({ ...details, ...account, voice_note_path: path });
+    } catch (error) {
+      await storage.remove([path]);
+      throw error;
+    }
   });
 
 export const assistantChat = createServerFn({ method: "POST" })

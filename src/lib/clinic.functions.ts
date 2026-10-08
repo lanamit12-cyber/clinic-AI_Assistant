@@ -37,7 +37,7 @@ export const getDashboardStats = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     let todayQuery = supabaseAdmin
       .from("appointments")
-      .select("id, scheduled_at, status, notes, patients(full_name), doctors(full_name, specialty)")
+      .select("id, scheduled_at, status, notes, voice_note_path, patients(full_name), doctors(full_name, specialty)")
       .gte("scheduled_at", new Date(`${todayISODate()}T00:00:00+05:30`).toISOString())
       .lt("scheduled_at", new Date(`${todayISODate()}T23:59:59+05:30`).toISOString())
       .order("scheduled_at", { ascending: true })
@@ -74,7 +74,7 @@ export const getReceptionReview = createServerFn({ method: "GET" })
     await requireRole(context.userId, ["admin", "staff", "receptionist"]);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [visits, voice, whatsapp] = await Promise.all([
-      supabaseAdmin.from("appointments").select("id, scheduled_at, status, notes, created_at, updated_at, patients(full_name), doctors(full_name)").order("scheduled_at", { ascending: false }).limit(500),
+      supabaseAdmin.from("appointments").select("id, scheduled_at, status, notes, voice_note_path, created_at, updated_at, patients(full_name), doctors(full_name)").order("scheduled_at", { ascending: false }).limit(500),
       supabaseAdmin.from("patient_messages").select("id, body, sender, created_at, patients(full_name)").eq("sender", "patient").order("created_at", { ascending: false }).limit(20),
       supabaseAdmin.from("whatsapp_messages").select("id, body, phone, created_at").eq("direction", "inbound").order("created_at", { ascending: false }).limit(20),
     ]);
@@ -350,7 +350,7 @@ export const getMyAppointments = createServerFn({ method: "GET" })
     if (!profile?.patient_id) return [];
     const { data, error } = await supabaseAdmin
       .from("appointments")
-      .select("id, scheduled_at, status, notes, doctors(full_name, specialty)")
+      .select("id, scheduled_at, status, notes, voice_note_path, doctors(full_name, specialty)")
       .eq("patient_id", profile.patient_id)
       .order("scheduled_at", { ascending: false });
     if (error) throw new Error(error.message);
