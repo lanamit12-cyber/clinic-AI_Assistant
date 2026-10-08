@@ -60,5 +60,5 @@ export async function serializeVoiceNote(blob: Blob) {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let binary = "";
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return { audio: btoa(binary), mimeType: blob.type };
+  return { audio: btoa(binary), mimeType: blob.type.split(";")[0] || "audio/webm" };
 }
