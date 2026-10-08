@@ -43,6 +43,7 @@ export type BookingInput = {
   slot: string;
   doctor_id?: string | undefined;
   notes?: string | undefined;
+  voice_note_path?: string | undefined;
 };
 
 export async function bookSlot(input: BookingInput) {
@@ -120,6 +121,7 @@ export async function bookSlot(input: BookingInput) {
       scheduled_at: slotToISO(input.date, input.slot),
       status: "scheduled",
       notes: input.notes || null,
+      voice_note_path: input.voice_note_path || null,
     })
     .select("id, scheduled_at, doctors(full_name, specialty)")
     .single();

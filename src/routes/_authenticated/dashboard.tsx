@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { getDashboardStats } from "@/lib/clinic.functions";
 import { Calendar, Users, Stethoscope, Clock, ArrowRight, UserRound, MessageCircle, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { AppointmentVoiceNote } from "@/components/AppointmentVoiceNote";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -160,6 +161,7 @@ function DashboardPage() {
                     <p className={`text-sm text-muted-foreground ${attended ? "line-through" : ""}`}>
                       {appt.doctors?.full_name} &middot; {appt.doctors?.specialty}
                     </p>
+                    <AppointmentVoiceNote path={appt.voice_note_path} />
                     </div>
                   </div>
                   <div className="flex items-center gap-3 text-sm">
@@ -208,6 +210,7 @@ function DashboardPage() {
                     <p className="font-medium">{visit.patients?.full_name ?? "Patient"}</p>
                     <p className="text-muted-foreground">{visit.doctors?.full_name} · {new Date(visit.scheduled_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</p>
                     {visit.notes && <p className="mt-1 break-words text-muted-foreground">{visit.notes}</p>}
+                    <AppointmentVoiceNote path={visit.voice_note_path} />
                   </div>
                   <StatusBadge status={visit.status} />
                 </div>

@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CalendarDays, Plus, Clock3, CheckCircle2, UserRound } from "lucide-react";
 import { cancelMyAppointment, getMyAccount, getMyAppointments } from "@/lib/clinic.functions";
 import { PatientPortalAccess } from "@/components/PatientPortalAccess";
+import { AppointmentVoiceNote } from "@/components/AppointmentVoiceNote";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/my-appointments")({
@@ -144,6 +145,7 @@ function AppointmentSection({
                     </p>
                     <p className="text-sm text-muted-foreground">{appointment.doctors?.full_name} &middot; {appointment.doctors?.specialty}</p>
                     {appointment.notes && <p className="mt-1 text-sm text-muted-foreground">Purpose: {appointment.notes}</p>}
+                    <AppointmentVoiceNote path={appointment.voice_note_path} />
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
                     <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium capitalize text-muted-foreground">{appointment.status}</span>

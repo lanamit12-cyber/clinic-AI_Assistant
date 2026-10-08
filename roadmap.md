@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Save recorded booking voice notes privately and verify playback in patient portal and reception dashboard; verification visit cancelled
+
 - [ ] Add visible skincare clinic login and secure receptionist registration with clinic approval
 
 - [x] Separate patient and clinic sign-in and verify confirmed patient bookings in reception and assigned-doctor views; verification bookings cancelled

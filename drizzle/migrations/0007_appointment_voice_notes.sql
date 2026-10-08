@@ -1,0 +1,3 @@
+ALTER TABLE public.appointments ADD COLUMN voice_note_path text;
+COMMENT ON COLUMN public.appointments.voice_note_path IS 'Private appointment-voice-notes object path, attached only by the verified booking handler.';
+CREATE POLICY "Read voice notes for accessible appointments" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'appointment-voice-notes' AND EXISTS (SELECT 1 FROM public.appointments a WHERE a.voice_note_path = storage.objects.name));

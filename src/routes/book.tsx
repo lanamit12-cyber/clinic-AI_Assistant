@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CalendarCheck, Sun, Moon, ArrowRight, Mic, MicOff } from "lucide-react";
+import { CalendarCheck, Sun, Moon, ArrowRight, Mic, MicOff, Trash2 } from "lucide-react";
 import {
   bookAppointment,
   getClinicDoctors,
@@ -24,7 +24,8 @@ import { sessionOf, todayISODate } from "@/lib/slots";
 import { getMyAccount } from "@/lib/clinic.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "@tanstack/react-router";
-import { isListeningSupported, listenOnce } from "@/lib/voice";
+import { isRecordingSupported } from "@/lib/voice";
+import { startVoiceRecording, serializeVoiceNote, type VoiceRecording } from "@/lib/voice-recorder";
 
 export const Route = createFileRoute("/book")({
   head: () => ({
@@ -56,31 +57,45 @@ function BookPage() {
   const [slot, setSlot] = useState<string>("");
   const [listening, setListening] = useState(false);
   const [canListen, setCanListen] = useState(false);
+  const [preparingRecording, setPreparingRecording] = useState(false);
+  const [voiceNote, setVoiceNote] = useState<VoiceRecording | null>(null);
+  const [voiceUrl, setVoiceUrl] = useState("");
+  const mounted = useRef(true);
   const stopListenRef = useRef<() => void>(() => {});
 
   useEffect(() => {
+    mounted.current = true;
     supabase.auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)));
-    setCanListen(isListeningSupported());
-    return () => stopListenRef.current();
+    setCanListen(isRecordingSupported());
+    return () => { mounted.current = false; stopListenRef.current(); };
   }, []);
+
+  useEffect(() => {
+    if (!voiceNote) { setVoiceUrl(""); return; }
+    const url = URL.createObjectURL(voiceNote.blob);
+    setVoiceUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [voiceNote]);
 
   async function captureReason() {
     if (listening) {
       stopListenRef.current();
-      setListening(false);
       return;
     }
-    setListening(true);
+    setPreparingRecording(true);
     try {
-      const { promise, stop } = listenOnce("en-IN");
+      const { finished, stop } = await startVoiceRecording();
+      if (!mounted.current) { stop(); await finished.catch(() => {}); return; }
       stopListenRef.current = stop;
-      const heard = await promise;
-      if (heard) setNotes((current) => current ? `${current} ${heard}` : heard);
+      setPreparingRecording(false);
+      setListening(true);
+      const recording = await finished;
+      if (mounted.current) setVoiceNote(recording);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Microphone unavailable");
+      if (mounted.current) toast.error(error instanceof Error ? error.message : "Microphone unavailable");
     } finally {
       stopListenRef.current = () => {};
-      setListening(false);
+      if (mounted.current) { setListening(false); setPreparingRecording(false); }
     }
   }
 
@@ -113,19 +128,21 @@ function BookPage() {
   }, [slotsQuery.data]);
 
   const booking = useMutation({
-    mutationFn: () =>
+    mutationFn: async () =>
       bookAppointment({
         data: {
           date,
           slot,
           ...(doctorId !== "any" ? { doctor_id: doctorId } : {}),
           notes,
+          ...(voiceNote ? { voice_note: await serializeVoiceNote(voiceNote.blob) } : {}),
         },
       }),
     onSuccess: (result) => {
       toast.success(`Booked with ${result.doctor} on ${result.date} at ${result.time}`);
       setSlot("");
       setNotes("");
+      setVoiceNote(null);
       slotsQuery.refetch();
       queryClient.invalidateQueries({ queryKey: ["my-appointments"] });
     },
@@ -157,7 +174,7 @@ function BookPage() {
           Book your appointment
         </h1>
         <p className="mt-3 text-muted-foreground">
-          Choose a doctor and time, then type or speak your visit reason. No AI credits are needed.
+          GlowCare Skin Clinic
         </p>
       </div>
 
@@ -255,20 +272,25 @@ function BookPage() {
                   size="sm"
                   variant={listening ? "default" : "outline"}
                   onClick={captureReason}
-                  disabled={!canListen}
+                  disabled={!canListen || preparingRecording || booking.isPending}
                 >
                   {listening ? <MicOff className="mr-2 h-4 w-4" /> : <Mic className="mr-2 h-4 w-4" />}
-                  {listening ? "Stop listening" : "Speak reason"}
+                  {preparingRecording ? "Opening microphone…" : listening ? "Stop recording" : "Record voice note"}
                 </Button>
               </div>
               <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder="For example: acne consultation" />
-              {listening && <p className="text-xs font-medium text-primary">Listening…</p>}
+              {listening && <p role="status" className="text-xs font-medium text-primary">Recording…</p>}
+              {voiceNote && !listening && <div className="flex flex-wrap items-center gap-2">
+                <audio src={voiceUrl} controls aria-label="Voice note preview" className="h-10 w-full max-w-72" />
+                <span className="text-xs text-muted-foreground">{voiceNote.duration}s</span>
+                <Button type="button" variant="ghost" size="icon" aria-label="Remove voice note" title="Remove voice note" disabled={booking.isPending} onClick={() => setVoiceNote(null)}><Trash2 className="h-4 w-4" /></Button>
+              </div>}
               {!canListen && <p className="text-xs text-muted-foreground">Voice input is unavailable in this browser. You can type instead.</p>}
             </div>
 
             <Button
               className="w-full"
-              disabled={!accountQuery.data?.isPatient || !slot || booking.isPending}
+              disabled={!accountQuery.data?.isPatient || !slot || booking.isPending || listening || preparingRecording}
               onClick={() => booking.mutate()}
             >
               {booking.isPending ? "Booking…" : "Confirm appointment"}
