@@ -71,6 +71,7 @@ export type Database = {
           scheduled_at: string
           status: string
           updated_at: string
+          voice_note_path: string | null
         }
         Insert: {
           created_at?: string
@@ -81,6 +82,7 @@ export type Database = {
           scheduled_at: string
           status?: string
           updated_at?: string
+          voice_note_path?: string | null
         }
         Update: {
           created_at?: string
@@ -91,6 +93,7 @@ export type Database = {
           scheduled_at?: string
           status?: string
           updated_at?: string
+          voice_note_path?: string | null
         }
         Relationships: [
           {

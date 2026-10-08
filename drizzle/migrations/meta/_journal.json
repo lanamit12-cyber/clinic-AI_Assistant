@@ -50,6 +50,13 @@
       "when": 1791272212059,
       "tag": "0006_receptionist_registration_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791451604266,
+      "tag": "0007_appointment_voice_notes",
+      "breakpoints": true
     }
   ]
 }
