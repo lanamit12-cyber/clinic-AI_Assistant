@@ -26,6 +26,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Link } from "@tanstack/react-router";
 import { isRecordingSupported } from "@/lib/voice";
 import { startVoiceRecording, serializeVoiceNote, type VoiceRecording } from "@/lib/voice-recorder";
+import { VoiceAssistant } from "@/components/VoiceAssistant";
 
 export const Route = createFileRoute("/book")({
   head: () => ({
@@ -170,15 +171,23 @@ function BookPage() {
   return (
     <div className="container mx-auto px-4 py-10 lg:px-8">
       <div className="mx-auto max-w-2xl text-center">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          Book your appointment
+        <h1 className="text-3xl font-bold text-foreground sm:text-4xl">
+          Siya · Voice Chat Bot
         </h1>
         <p className="mt-3 text-muted-foreground">
           GlowCare Skin Clinic
         </p>
       </div>
 
-      <div className="mx-auto mt-10 max-w-3xl">
+      <div className="mx-auto mt-10 max-w-3xl space-y-8">
+        {accountQuery.data?.isPatient && accountQuery.data.profile?.id && <VoiceAssistant
+          key={accountQuery.data.profile.id}
+          patientId={accountQuery.data.profile.id}
+          onBooked={() => {
+            void slotsQuery.refetch();
+            void queryClient.invalidateQueries({ queryKey: ["my-appointments"] });
+          }}
+        />}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
