@@ -14,8 +14,10 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BookRouteImport } from './routes/book'
 import { Route as ClinicLoginRouteImport } from './routes/clinic-login'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as PatientAppRouteImport } from './routes/patient-app'
 import { Route as ReceptionistSignupRouteImport } from './routes/receptionist-signup'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAppointmentsRouteImport } from './routes/_authenticated/appointments'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDoctorPortalRouteImport } from './routes/_authenticated/doctor-portal'
@@ -57,6 +59,11 @@ const ClinicLoginRoute = ClinicLoginRouteImport.update({
   path: '/clinic-login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PatientAppRoute = PatientAppRouteImport.update({
   id: '/patient-app',
   path: '/patient-app',
@@ -65,6 +72,11 @@ const PatientAppRoute = PatientAppRouteImport.update({
 const ReceptionistSignupRoute = ReceptionistSignupRouteImport.update({
   id: '/receptionist-signup',
   path: '/receptionist-signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAppointmentsRoute =
@@ -160,8 +172,10 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRouteWithChildren
   '/book': typeof BookRoute
   '/clinic-login': typeof ClinicLoginRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/patient-app': typeof PatientAppRoute
   '/receptionist-signup': typeof ReceptionistSignupRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/appointments': typeof AuthenticatedAppointmentsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/doctor-portal': typeof AuthenticatedDoctorPortalRoute
@@ -184,8 +198,10 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRouteWithChildren
   '/book': typeof BookRoute
   '/clinic-login': typeof ClinicLoginRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/patient-app': typeof PatientAppRoute
   '/receptionist-signup': typeof ReceptionistSignupRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/appointments': typeof AuthenticatedAppointmentsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/doctor-portal': typeof AuthenticatedDoctorPortalRoute
@@ -210,8 +226,10 @@ export interface FileRoutesById {
   '/auth': typeof AuthRouteWithChildren
   '/book': typeof BookRoute
   '/clinic-login': typeof ClinicLoginRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/patient-app': typeof PatientAppRoute
   '/receptionist-signup': typeof ReceptionistSignupRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/appointments': typeof AuthenticatedAppointmentsRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/doctor-portal': typeof AuthenticatedDoctorPortalRoute
@@ -236,8 +254,10 @@ export interface FileRouteTypes {
     | '/auth'
     | '/book'
     | '/clinic-login'
+    | '/forgot-password'
     | '/patient-app'
     | '/receptionist-signup'
+    | '/reset-password'
     | '/appointments'
     | '/dashboard'
     | '/doctor-portal'
@@ -260,8 +280,10 @@ export interface FileRouteTypes {
     | '/auth'
     | '/book'
     | '/clinic-login'
+    | '/forgot-password'
     | '/patient-app'
     | '/receptionist-signup'
+    | '/reset-password'
     | '/appointments'
     | '/dashboard'
     | '/doctor-portal'
@@ -285,8 +307,10 @@ export interface FileRouteTypes {
     | '/auth'
     | '/book'
     | '/clinic-login'
+    | '/forgot-password'
     | '/patient-app'
     | '/receptionist-signup'
+    | '/reset-password'
     | '/_authenticated/appointments'
     | '/_authenticated/dashboard'
     | '/_authenticated/doctor-portal'
@@ -311,8 +335,10 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRouteWithChildren
   BookRoute: typeof BookRoute
   ClinicLoginRoute: typeof ClinicLoginRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   PatientAppRoute: typeof PatientAppRoute
   ReceptionistSignupRoute: typeof ReceptionistSignupRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicHooksExportAppointmentsRoute: typeof ApiPublicHooksExportAppointmentsRoute
   ApiPublicHooksSendRemindersRoute: typeof ApiPublicHooksSendRemindersRoute
   ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
@@ -355,6 +381,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClinicLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/patient-app': {
       id: '/patient-app'
       path: '/patient-app'
@@ -367,6 +400,13 @@ declare module '@tanstack/react-router' {
       path: '/receptionist-signup'
       fullPath: '/receptionist-signup'
       preLoaderRoute: typeof ReceptionistSignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/appointments': {
@@ -545,8 +585,10 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRouteWithChildren,
   BookRoute: BookRoute,
   ClinicLoginRoute: ClinicLoginRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   PatientAppRoute: PatientAppRoute,
   ReceptionistSignupRoute: ReceptionistSignupRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicHooksExportAppointmentsRoute: ApiPublicHooksExportAppointmentsRoute,
   ApiPublicHooksSendRemindersRoute: ApiPublicHooksSendRemindersRoute,
   ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,

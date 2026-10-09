@@ -19,3 +19,4 @@
 - Reception dashboard reads require a reception role and include clinic-wide appointments, while the doctor portal always remains scoped to the authenticated doctor link; shared demo roles do not change either view’s scope.
 - Receptionist registration requires verified email and existing reception-management approval; public signup metadata never grants staff privileges.
 - Appointment voice notes are complete audio files saved by the authenticated booking handler in private storage, with reads gated by appointment RLS; recording and playback require no AI credits.
+- Password recovery uses public forgot-password and reset-password routes with a recovery session, never account deletion or role reassignment; this preserves clinic access and appointments.
