@@ -115,6 +115,7 @@ function AuthPage() {
                   {isLoading ? "Signing in..." : "Sign in"}
                 </Button>
               </form>
+              <Button asChild variant="ghost" className="mt-2 w-full"><Link to="/forgot-password">Forgot password?</Link></Button>
             </TabsContent>
             <TabsContent value="signup">
               <form onSubmit={handleSignUp} className="space-y-4">
