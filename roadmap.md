@@ -46,3 +46,5 @@
 - [x] Verify Siya's confirmed booking receipt and patient portal against the shared clinic appointment record
 - [x] Verify signed-in reception dashboard view of Siya bookings
 - [x] Review Clinic Companion patient/staff experience and implement prioritized access improvements
+
+- [ ] Connect recorded speech to Siya chat and verify account-scoped device history

@@ -31,6 +31,7 @@ import { Route as AuthenticatedStaffAccountsRouteImport } from './routes/_authen
 import { Route as AuthDoctorRouteImport } from './routes/auth.doctor'
 import { Route as AuthReceptionistRouteImport } from './routes/auth.receptionist'
 import { Route as AuthenticatedPatientsIdRouteImport } from './routes/_authenticated/patients.$id'
+import { Route as ApiPublicChatTranscriptionRouteImport } from './routes/api/public/chat-transcription'
 import { Route as ApiPublicHooksExportAppointmentsRouteImport } from './routes/api/public/hooks/export-appointments'
 import { Route as ApiPublicHooksSendRemindersRouteImport } from './routes/api/public/hooks/send-reminders'
 import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp/webhook'
@@ -148,6 +149,12 @@ const AuthenticatedPatientsIdRoute = AuthenticatedPatientsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AuthenticatedPatientsRoute,
 } as any)
+const ApiPublicChatTranscriptionRoute =
+  ApiPublicChatTranscriptionRouteImport.update({
+    id: '/api/public/chat-transcription',
+    path: '/api/public/chat-transcription',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksExportAppointmentsRoute =
   ApiPublicHooksExportAppointmentsRouteImport.update({
     id: '/api/public/hooks/export-appointments',
@@ -189,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/auth/doctor': typeof AuthDoctorRoute
   '/auth/receptionist': typeof AuthReceptionistRoute
   '/patients/$id': typeof AuthenticatedPatientsIdRoute
+  '/api/public/chat-transcription': typeof ApiPublicChatTranscriptionRoute
   '/api/public/hooks/export-appointments': typeof ApiPublicHooksExportAppointmentsRoute
   '/api/public/hooks/send-reminders': typeof ApiPublicHooksSendRemindersRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
@@ -215,6 +223,7 @@ export interface FileRoutesByTo {
   '/auth/doctor': typeof AuthDoctorRoute
   '/auth/receptionist': typeof AuthReceptionistRoute
   '/patients/$id': typeof AuthenticatedPatientsIdRoute
+  '/api/public/chat-transcription': typeof ApiPublicChatTranscriptionRoute
   '/api/public/hooks/export-appointments': typeof ApiPublicHooksExportAppointmentsRoute
   '/api/public/hooks/send-reminders': typeof ApiPublicHooksSendRemindersRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
@@ -243,6 +252,7 @@ export interface FileRoutesById {
   '/auth/doctor': typeof AuthDoctorRoute
   '/auth/receptionist': typeof AuthReceptionistRoute
   '/_authenticated/patients/$id': typeof AuthenticatedPatientsIdRoute
+  '/api/public/chat-transcription': typeof ApiPublicChatTranscriptionRoute
   '/api/public/hooks/export-appointments': typeof ApiPublicHooksExportAppointmentsRoute
   '/api/public/hooks/send-reminders': typeof ApiPublicHooksSendRemindersRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
@@ -271,6 +281,7 @@ export interface FileRouteTypes {
     | '/auth/doctor'
     | '/auth/receptionist'
     | '/patients/$id'
+    | '/api/public/chat-transcription'
     | '/api/public/hooks/export-appointments'
     | '/api/public/hooks/send-reminders'
     | '/api/public/whatsapp/webhook'
@@ -297,6 +308,7 @@ export interface FileRouteTypes {
     | '/auth/doctor'
     | '/auth/receptionist'
     | '/patients/$id'
+    | '/api/public/chat-transcription'
     | '/api/public/hooks/export-appointments'
     | '/api/public/hooks/send-reminders'
     | '/api/public/whatsapp/webhook'
@@ -324,6 +336,7 @@ export interface FileRouteTypes {
     | '/auth/doctor'
     | '/auth/receptionist'
     | '/_authenticated/patients/$id'
+    | '/api/public/chat-transcription'
     | '/api/public/hooks/export-appointments'
     | '/api/public/hooks/send-reminders'
     | '/api/public/whatsapp/webhook'
@@ -339,6 +352,7 @@ export interface RootRouteChildren {
   PatientAppRoute: typeof PatientAppRoute
   ReceptionistSignupRoute: typeof ReceptionistSignupRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiPublicChatTranscriptionRoute: typeof ApiPublicChatTranscriptionRoute
   ApiPublicHooksExportAppointmentsRoute: typeof ApiPublicHooksExportAppointmentsRoute
   ApiPublicHooksSendRemindersRoute: typeof ApiPublicHooksSendRemindersRoute
   ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
@@ -500,6 +514,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPatientsIdRouteImport
       parentRoute: typeof AuthenticatedPatientsRoute
     }
+    '/api/public/chat-transcription': {
+      id: '/api/public/chat-transcription'
+      path: '/api/public/chat-transcription'
+      fullPath: '/api/public/chat-transcription'
+      preLoaderRoute: typeof ApiPublicChatTranscriptionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/export-appointments': {
       id: '/api/public/hooks/export-appointments'
       path: '/api/public/hooks/export-appointments'
@@ -589,6 +610,7 @@ const rootRouteChildren: RootRouteChildren = {
   PatientAppRoute: PatientAppRoute,
   ReceptionistSignupRoute: ReceptionistSignupRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiPublicChatTranscriptionRoute: ApiPublicChatTranscriptionRoute,
   ApiPublicHooksExportAppointmentsRoute: ApiPublicHooksExportAppointmentsRoute,
   ApiPublicHooksSendRemindersRoute: ApiPublicHooksSendRemindersRoute,
   ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,
