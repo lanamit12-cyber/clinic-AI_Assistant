@@ -74,6 +74,7 @@ export const assistantChat = createServerFn({ method: "POST" })
     z
       .object({
         language: z.enum(["en", "hi", "mr"]).optional(),
+        deviceOnly: z.boolean().optional(),
         pendingBooking: z.object({ date: z.string(), slot: z.string(), doctor_id: z.string(), notes: z.string() }).optional(),
         messages: z.array(
           z.object({ role: z.enum(["user", "assistant"]), content: z.string() }),
@@ -110,6 +111,7 @@ export const assistantChat = createServerFn({ method: "POST" })
     const lastMessage = data.messages.at(-1)?.content.trim() ?? "";
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     async function record(reply: string) {
+      if (data.deviceOnly) return;
       const { error } = await supabaseAdmin.from("patient_messages").insert([
         { patient_id: account.patient_id, sender: "patient", body: lastMessage },
         { patient_id: account.patient_id, sender: "siya", body: reply },
