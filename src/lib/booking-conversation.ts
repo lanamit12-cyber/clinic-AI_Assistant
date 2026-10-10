@@ -3,7 +3,8 @@ import * as chrono from "chrono-node";
 type Message = { role: "user" | "assistant"; content: string };
 type Doctor = { id: string; full_name: string };
 export function bookingConversation(messages: Message[], doctors: Doctor[], now = new Date()) {
-  const receiptIndex = messages.findLastIndex((message) => message.role === "assistant" && /Booking ID:/i.test(message.content));
+  let receiptIndex = -1;
+  messages.forEach((message, index) => { if (message.role === "assistant" && /Booking ID:/i.test(message.content)) receiptIndex = index; });
   const active = messages.slice(receiptIndex + 1);
   let date: string | null = null;
   let slot: string | null = null;

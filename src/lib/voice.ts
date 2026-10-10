@@ -9,7 +9,7 @@
 export type VoiceEngine = {
   id: string;
   /** Speak text out loud in the given BCP-47 locale. Resolves when finished. */
-  speak(text: string, locale: string): Promise<void>;
+  speak(text: string, locale: string, voiceURI?: string): Promise<void>;
   stopSpeaking(): void;
   supportsListening(): boolean;
 };
@@ -18,12 +18,13 @@ export type VoiceEngine = {
 
 function pickFemaleVoice(locale: string): SpeechSynthesisVoice | undefined {
   const voices = window.speechSynthesis.getVoices();
-  const lang = locale.split("-")[0]!;
+  const lang = locale.split("-")[0] ?? "en";
   const matches = voices.filter((v) => v.lang.replace("_", "-").startsWith(lang));
   const femaleHint = /female|woman|zira|heera|swara|kalpana|google.*(female)?|samantha|aditi|raveena|neerja/i;
   return (
-    matches.find((v) => femaleHint.test(v.name)) ??
+    matches.find((v) => femaleHint.test(v.name) && v.lang.replace("_", "-").toLowerCase() === locale.toLowerCase()) ??
     matches.find((v) => v.lang.replace("_", "-").toLowerCase() === locale.toLowerCase()) ??
+    matches.find((v) => femaleHint.test(v.name)) ??
     matches[0] ??
     voices.find((v) => femaleHint.test(v.name))
   );
@@ -48,19 +49,22 @@ async function voicesReady(): Promise<void> {
 
 const browserEngine: VoiceEngine = {
   id: "browser",
-  async speak(text, locale) {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  async speak(text, locale, voiceURI) {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) throw new Error("Speaker voice is unavailable on this device.");
     await voicesReady();
     window.speechSynthesis.cancel();
     await new Promise<void>((resolve) => {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = locale;
-      const voice = pickFemaleVoice(locale);
+      const voice = window.speechSynthesis.getVoices().find((item) => item.voiceURI === voiceURI) ?? pickFemaleVoice(locale);
       if (voice) utterance.voice = voice;
       utterance.pitch = 1.1; // slightly higher = warmer, more feminine timbre
       utterance.rate = 0.98;
       utterance.onend = () => resolve();
-      utterance.onerror = () => resolve();
+      utterance.onerror = (event) => {
+        if (event.error === "interrupted" || event.error === "canceled") resolve();
+        else reject(new Error("Speaker playback was blocked. Tap Preview speaker voice to enable audio."));
+      };
       window.speechSynthesis.speak(utterance);
     });
   },
