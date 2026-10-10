@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { bookingConversation } from "./booking-conversation";
+import { bookingConversation } from "../src/lib/booking-conversation";
 const doctors = [{ id: "damle", full_name: "Dr. Damle" }, { id: "patil", full_name: "Dr. Patil" }];
 const now = new Date("2026-10-10T05:00:00Z");
 describe("booking conversation", () => {
