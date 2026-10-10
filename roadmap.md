@@ -48,3 +48,8 @@
 - [x] Review Clinic Companion patient/staff experience and implement prioritized access improvements
 
 - [ ] Connect recorded speech to Siya chat and verify account-scoped device history
+
+- [ ] Fix repeating Siya booking questions and conversation state
+- [ ] Add two-way female speech with regional accent choices
+- [ ] Diagnose and fix doctor sign-in
+- [ ] Verify production readiness of requested voice and login flows
