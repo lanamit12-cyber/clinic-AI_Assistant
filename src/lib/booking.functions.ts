@@ -134,21 +134,9 @@ export const assistantChat = createServerFn({ method: "POST" })
     }
     // Booking details are extracted from the patient's own words before asking the AI.
     // This keeps the booking flow usable when conversational AI is unavailable.
-    const userWords = data.messages.filter((message) => message.role === "user").map((message) => message.content);
-    const allWords = userWords.join(" ");
-    const dateMatch = [...allWords.matchAll(/\b20\d{2}-\d{2}-\d{2}\b/g)].at(-1);
-    const relativeDate = /\btomorrow\b/i.test(allWords) ? 1 : /\btoday\b/i.test(allWords) ? 0 : null;
-    const date = dateMatch?.[0] ?? (relativeDate !== null ? (() => {
-      const shifted = new Date(Date.now() + (5.5 + relativeDate * 24) * 60 * 60 * 1000);
-      return shifted.toISOString().slice(0, 10);
-    })() : null);
-    const timeMatch = [...allWords.matchAll(/\b(1[0-2]|0?[1-9]):([0-5]\d)\s*(am|pm)\b/gi)].at(-1);
-    const slot = timeMatch ? `${String((Number(timeMatch[1]) % 12) + (timeMatch[3]?.toLowerCase() === "pm" ? 12 : 0)).padStart(2, "0")}:${timeMatch[2]}` : null;
     const doctors = await listDoctors();
-    const doctor = doctors.find((item) => allWords.toLowerCase().includes(item.full_name.toLowerCase()) || allWords.toLowerCase().includes(item.full_name.toLowerCase().replace(/^dr\.?\s*/, "")));
-    const reasonMatch = allWords.match(/(?:for (?:a |an |my )?|reason(?: is|:)?\s*|purpose(?: is|:)?\s*)(skin consultation|consultation|checkup|follow.up|acne|rash|eczema|pigmentation|hair loss|facial|treatment|[a-z]+ (?:consultation|treatment|checkup))/i);
-    const notes = reasonMatch?.[1] ?? (/\b(consultation|checkup|acne|rash|eczema|pigmentation|hair loss|treatment)\b/i.exec(allWords)?.[0] ?? null);
-    const seekingBooking = /\b(book|appointment|visit|schedule|slot|confirm)\b/i.test(allWords) || /बुक|अपॉइंटमेंट|भेट/i.test(allWords);
+    const { bookingConversation } = await import("./booking-conversation");
+    const { date, slot, doctor, notes, seekingBooking } = bookingConversation(data.messages, doctors);
     if (seekingBooking) {
       const answer = !date ? "What date would you like? Please say today, tomorrow, or a date like 2026-10-07."
         : !slot ? "What time would you like? Please say a time such as 7:30 PM."

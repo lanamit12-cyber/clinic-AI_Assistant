@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
+import { PromptInput, PromptInputTextarea, PromptInputFooter, PromptInputSubmit } from "@/components/ai-elements/prompt-input";
+import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Mic, MicOff, Send, Volume2, VolumeX, MessageCircle, Trash2 } from "lucide-react";
 import { assistantChat } from "@/lib/booking.functions";
@@ -195,21 +197,14 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
           <>
             <div ref={scrollRef} role="log" aria-label="Siya conversation" aria-live="polite" className="flex-1 space-y-3 overflow-y-auto pr-1">
               {messages.map((m, i) => (
-                <div
-                  key={i}
-                  className={
-                    m.role === "user"
-                      ? "ml-auto max-w-[85%] break-words whitespace-pre-wrap rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground"
-                      : "mr-auto max-w-[85%] break-words whitespace-pre-wrap rounded-lg bg-muted px-3 py-2 text-sm text-foreground"
-                  }
-                >
-                  {m.content}
-                </div>
+                <Message key={i} from={m.role} className="max-w-[90%]">
+                  <MessageContent className="break-words group-[.is-user]:bg-primary group-[.is-user]:text-primary-foreground">
+                    {m.role === "assistant" ? <MessageResponse>{m.content}</MessageResponse> : m.content}
+                  </MessageContent>
+                </Message>
               ))}
               {chat.isPending && (
-                <div className="mr-auto rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
-                  Typing…
-                </div>
+                <Shimmer>Siya is responding…</Shimmer>
               )}
               {listening && (
                 <div className="ml-auto rounded-lg bg-primary/10 px-3 py-2 text-sm text-primary">
@@ -228,7 +223,14 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
               </div>
             )}
 
-            <div className="flex items-center gap-2">
+            <PromptInput onSubmit={({ text }) => send(text)}>
+              <PromptInputTextarea
+                value={input} aria-label="Message Siya"
+                disabled={chat.isPending || listening || preparing || transcribing}
+                placeholder={canListen ? "Tap the mic or type…" : "Type your message…"}
+                onChange={(e) => setInput(e.target.value)}
+              />
+              <PromptInputFooter className="justify-between">
               <Button
                 type="button"
                 size="icon"
@@ -240,20 +242,11 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
               >
                 {canListen ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
               </Button>
-              <Input
-                value={input}
-                aria-label="Message Siya"
-                disabled={chat.isPending || listening || preparing || transcribing}
-                placeholder={canListen ? "Tap the mic or type…" : "Type your message…"}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") send(input);
-                }}
-              />
-              <Button size="icon" onClick={() => send(input)} disabled={!input.trim() || chat.isPending || listening || preparing || transcribing} aria-label="Send message" title="Send message">
+              <PromptInputSubmit status={chat.isPending ? "submitted" : "ready"} disabled={!input.trim() || chat.isPending || listening || preparing || transcribing} aria-label="Send message" title="Send message">
                 <Send className="h-4 w-4" />
-              </Button>
-            </div>
+              </PromptInputSubmit>
+              </PromptInputFooter>
+            </PromptInput>
             <div className="flex justify-center gap-2">
               {LANGUAGES.map((l) => (
                 <Button
