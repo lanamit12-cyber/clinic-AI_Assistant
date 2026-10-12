@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
 import { PromptInput, PromptInputTextarea, PromptInputFooter, PromptInputSubmit } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
+import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
+import { SiyaVoiceSettings, VOICE_REGIONS } from "@/components/SiyaVoiceSettings";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Mic, MicOff, Send, Volume2, VolumeX, MessageCircle, Trash2 } from "lucide-react";
 import { assistantChat } from "@/lib/booking.functions";
@@ -31,6 +33,10 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
   const [preparing, setPreparing] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [storageError, setStorageError] = useState("");
+  const [region, setRegion] = useState("IN");
+  const [voice, setVoice] = useState("auto");
+  const [speaking, setSpeaking] = useState(false);
+  const speakingVersion = useRef(0);
   const mounted = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
   const busyRef = useRef(false);
@@ -46,6 +52,10 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
         const valid = saved.messages.filter((message: ChatMessage) => message && (message.role === "user" || message.role === "assistant") && typeof message.content === "string");
         setLanguage(saved.language);
         setMessages(valid);
+        if (VOICE_REGIONS.some((r) => r.code === saved.region)) setRegion(saved.region);
+        if (typeof saved.voice === "string") setVoice(saved.voice);
+        const pending = saved.pendingBooking;
+        if (pending && typeof pending.date === "string" && typeof pending.slot === "string" && typeof pending.doctor_id === "string" && typeof pending.notes === "string") setPendingBooking(pending);
       }
     } catch { setStorageError("This conversation couldn't be restored on this device."); }
     setReady(true);
@@ -60,23 +70,27 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
   useEffect(() => {
     if (!ready) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ language, messages }));
+      localStorage.setItem(storageKey, JSON.stringify({ language, messages, pendingBooking, region, voice }));
       setStorageError("");
     } catch { setStorageError("Device storage is unavailable. This conversation won't survive closing this page."); }
-  }, [ready, storageKey, language, messages]);
+  }, [ready, storageKey, language, messages, pendingBooking, region, voice]);
 
-  const locale = language ? languageByCode(language).locale : "en-IN";
+  const locale = language && language !== "en" ? languageByCode(language).locale : VOICE_REGIONS.find((r) => r.code === region)?.locale ?? "en-IN";
 
   function scrollDown() {
     requestAnimationFrame(() => scrollRef.current?.scrollTo({ top: 999999 }));
   }
 
-  async function say(text: string) {
-    if (!speakingOn) return;
+  async function say(text: string, force = false, nextLocale = locale) {
+    if (!speakingOn && !force) return;
+    const version = ++speakingVersion.current;
+    setSpeaking(true);
     try {
-      await getVoiceEngine().speak(text, locale);
-    } catch {
-      /* speaking is optional — the text is on screen anyway */
+      await getVoiceEngine().speak(text.replace(/Booking ID:.*$/i, ""), nextLocale, voice === "auto" ? undefined : voice);
+    } catch (error) {
+      if (mounted.current) setMicError(error instanceof Error ? error.message : "Speaker playback failed.");
+    } finally {
+      if (mounted.current && version === speakingVersion.current) setSpeaking(false);
     }
   }
 
@@ -103,9 +117,8 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
     if (busyRef.current || listening || transcribing || preparing) return;
     const lang = languageByCode(code);
     setLanguage(code);
-    setPendingBooking(null);
     setMessages((previous) => previous.length ? previous : [{ role: "assistant", content: lang.greeting }]);
-    if (speakingOn) void getVoiceEngine().speak(lang.greeting, lang.locale);
+    if (!messages.length) void say(lang.greeting, false, code === "en" ? locale : lang.locale);
   }
 
   function send(text: string) {
@@ -126,6 +139,8 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
       return;
     }
     setMicError(null);
+    speakingVersion.current += 1;
+    setSpeaking(false);
     getVoiceEngine().stopSpeaking();
     setPreparing(true);
     try {
@@ -152,7 +167,7 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
   }
 
   return (
-    <Card className="flex h-[620px] flex-col">
+    <Card className="flex h-[720px] flex-col">
       <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle className="flex items-center gap-2">
           <MessageCircle className="h-5 w-5 text-primary" />
@@ -170,6 +185,8 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
           aria-label={speakingOn ? "Turn voice off" : "Turn voice on"}
           title={speakingOn ? "Turn voice off" : "Turn voice on"}
           onClick={() => {
+            speakingVersion.current += 1;
+            setSpeaking(false);
             getVoiceEngine().stopSpeaking();
             setSpeakingOn((v) => !v);
           }}
@@ -195,7 +212,8 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
           </div>
         ) : (
           <>
-            <div ref={scrollRef} role="log" aria-label="Siya conversation" aria-live="polite" className="flex-1 space-y-3 overflow-y-auto pr-1">
+            <Conversation aria-label="Siya conversation" aria-live="polite" className="min-h-0 flex-1">
+            <ConversationContent className="gap-3 p-1">
               {messages.map((m, i) => (
                 <Message key={i} from={m.role} className="max-w-[90%]">
                   <MessageContent className="break-words group-[.is-user]:bg-primary group-[.is-user]:text-primary-foreground">
@@ -212,14 +230,17 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
                 </div>
               )}
               {(preparing || transcribing) && <p role="status" className="text-sm text-muted-foreground">{preparing ? "Opening microphone…" : "Transcribing…"}</p>}
-            </div>
+              {speaking && <p role="status" className="text-xs text-primary">Siya is speaking…</p>}
+            </ConversationContent>
+            <ConversationScrollButton aria-label="Scroll to latest message" />
+            </Conversation>
 
             {micError && <p role="alert" className="text-xs text-destructive">{micError}</p>}
 
             {pendingBooking && (
               <div className="flex items-center gap-2 border-t border-border pt-3">
                 <Button type="button" onClick={() => send("Yes")} disabled={chat.isPending || listening || preparing || transcribing}>Confirm appointment</Button>
-                <Button type="button" variant="outline" onClick={() => setPendingBooking(null)} disabled={chat.isPending || listening || preparing || transcribing}>Choose another time</Button>
+                <Button type="button" variant="outline" onClick={() => { setPendingBooking(null); setInput("Change the time to "); }} disabled={chat.isPending || listening || preparing || transcribing}>Choose another time</Button>
               </div>
             )}
 
@@ -266,6 +287,10 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
                 </Button>
               ))}
             </div>
+            <SiyaVoiceSettings region={region} voice={voice} language={language} disabled={chat.isPending || listening || preparing || transcribing}
+              onChange={(nextRegion, nextVoice) => { getVoiceEngine().stopSpeaking(); setRegion(nextRegion); setVoice(nextVoice); }}
+              onPreview={() => void say(languageByCode(language).greeting, true)}
+            />
           </>
         )}
         {storageError && <p role="alert" className="text-xs text-destructive">{storageError}</p>}

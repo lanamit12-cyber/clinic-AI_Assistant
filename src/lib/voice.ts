@@ -53,7 +53,7 @@ const browserEngine: VoiceEngine = {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) throw new Error("Speaker voice is unavailable on this device.");
     await voicesReady();
     window.speechSynthesis.cancel();
-    await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve, reject) => {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = locale;
       const voice = window.speechSynthesis.getVoices().find((item) => item.voiceURI === voiceURI) ?? pickFemaleVoice(locale);
