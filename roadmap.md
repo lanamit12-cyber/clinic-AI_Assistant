@@ -47,9 +47,9 @@
 - [x] Verify signed-in reception dashboard view of Siya bookings
 - [x] Review Clinic Companion patient/staff experience and implement prioritized access improvements
 
-- [ ] Connect recorded speech to Siya chat and verify account-scoped device history
+- [x] Connect recorded speech to Siya chat and verify account-scoped device history
 
-- [ ] Fix repeating Siya booking questions and conversation state
-- [ ] Add two-way female speech with regional accent choices
-- [ ] Diagnose and fix doctor sign-in
-- [ ] Verify production readiness of requested voice and login flows
+- [x] Fix repeating Siya booking questions and conversation state; spoken booking and correction verified
+- [ ] Verify female speech on real devices; regional browser voice choices added, installed voices vary
+- [x] Diagnose doctor access and improve sign-in errors; signed-in Dr Damle portal verified
+- [ ] Verify fresh doctor password sign-in and audible speech across target devices; real-device audio/password checks unavailable
