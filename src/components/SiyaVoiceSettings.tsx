@@ -38,7 +38,7 @@ export function SiyaVoiceSettings({ region, voice, language, disabled, onChange,
           {available.map((v) => <SelectItem key={v.voiceURI} value={v.voiceURI}>{v.name}{femaleHint.test(v.name) ? " · Female" : ""}</SelectItem>)}
         </SelectContent>
       </Select>
-      <Button type="button" variant="outline" size="icon" disabled={disabled || voices.length === 0} aria-label="Preview speaker voice" title="Preview speaker voice" onClick={onPreview}><Volume2 className="h-4 w-4" /></Button>
+      <Button type="button" variant="outline" size="icon" disabled={disabled} aria-label="Preview speaker voice" title="Preview speaker voice" onClick={onPreview}><Volume2 className="h-4 w-4" /></Button>
     </div>
     {available.length === 0 && <p className="text-xs text-muted-foreground">This device has no {locale} speaker voice. Select another country or use the device’s default voice.</p>}
   </div>;

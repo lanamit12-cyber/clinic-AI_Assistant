@@ -176,7 +176,7 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
         <div className="flex items-center gap-1">
         <Button type="button" variant="ghost" size="icon" aria-label="Clear conversation" title="Clear conversation"
           disabled={!ready || chat.isPending || listening || preparing || transcribing}
-          onClick={() => { setMessages([]); setPendingBooking(null); setLanguage(null); setMicError(null); getVoiceEngine().stopSpeaking(); }}>
+          onClick={() => { speakingVersion.current += 1; setSpeaking(false); setMessages([]); setPendingBooking(null); setLanguage(null); setMicError(null); getVoiceEngine().stopSpeaking(); }}>
           <Trash2 className="h-4 w-4" />
         </Button>
         <Button
@@ -288,7 +288,7 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
               ))}
             </div>
             <SiyaVoiceSettings region={region} voice={voice} language={language} disabled={chat.isPending || listening || preparing || transcribing}
-              onChange={(nextRegion, nextVoice) => { getVoiceEngine().stopSpeaking(); setRegion(nextRegion); setVoice(nextVoice); }}
+              onChange={(nextRegion, nextVoice) => { speakingVersion.current += 1; setSpeaking(false); getVoiceEngine().stopSpeaking(); setRegion(nextRegion); setVoice(nextVoice); }}
               onPreview={() => void say(languageByCode(language).greeting, true)}
             />
           </>

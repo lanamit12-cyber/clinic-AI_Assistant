@@ -52,6 +52,9 @@ const browserEngine: VoiceEngine = {
   async speak(text, locale, voiceURI) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) throw new Error("Speaker voice is unavailable on this device.");
     await voicesReady();
+    if (window.speechSynthesis.getVoices().length === 0) {
+      throw new Error("No speaker voice is available in this browser. Enable a device speech voice or use another browser.");
+    }
     window.speechSynthesis.cancel();
     await new Promise<void>((resolve, reject) => {
       const utterance = new SpeechSynthesisUtterance(text);
