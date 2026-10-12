@@ -54,7 +54,6 @@ export async function startChatRecording() {
     source.connect(node);
     node.connect(audioContext.destination);
     let stopped = false;
-    let timer: ReturnType<typeof setTimeout>;
     let resolveFile: (file: File) => void = () => {};
     let rejectFile: (error: unknown) => void = () => {};
     const finished = new Promise<File>((resolve, reject) => {
@@ -76,7 +75,7 @@ export async function startChatRecording() {
         rejectFile(new Error("Recording is too long. Please try a shorter message."));
       else resolveFile(file);
     };
-    timer = setTimeout(stop, 60000);
+    const timer = setTimeout(stop, 60000);
     return { finished, stop };
   } catch (error) {
     stream.getTracks().forEach((track) => track.stop());
