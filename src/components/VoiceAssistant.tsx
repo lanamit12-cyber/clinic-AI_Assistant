@@ -3,9 +3,18 @@ import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
-import { PromptInput, PromptInputTextarea, PromptInputFooter, PromptInputSubmit } from "@/components/ai-elements/prompt-input";
+import {
+  PromptInput,
+  PromptInputTextarea,
+  PromptInputFooter,
+  PromptInputSubmit,
+} from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
-import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
+import {
+  Conversation,
+  ConversationContent,
+  ConversationScrollButton,
+} from "@/components/ai-elements/conversation";
 import { SiyaVoiceSettings, VOICE_REGIONS } from "@/components/SiyaVoiceSettings";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Mic, MicOff, Send, Volume2, VolumeX, MessageCircle, Trash2 } from "lucide-react";
@@ -18,7 +27,13 @@ import { transcribeChat } from "@/lib/chat-transcription";
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type PendingBooking = { date: string; slot: string; doctor_id: string; notes: string };
 
-export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onBooked?: () => void }) {
+export function VoiceAssistant({
+  patientId,
+  onBooked,
+}: {
+  patientId: string;
+  onBooked?: () => void;
+}) {
   const [language, setLanguage] = useState<LanguageCode | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [pendingBooking, setPendingBooking] = useState<PendingBooking | null>(null);
@@ -48,16 +63,34 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
     setCanListen(canRecordChat());
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-      if (saved && LANGUAGES.some((l) => l.code === saved.language) && Array.isArray(saved.messages)) {
-        const valid = saved.messages.filter((message: ChatMessage) => message && (message.role === "user" || message.role === "assistant") && typeof message.content === "string");
+      if (
+        saved &&
+        LANGUAGES.some((l) => l.code === saved.language) &&
+        Array.isArray(saved.messages)
+      ) {
+        const valid = saved.messages.filter(
+          (message: ChatMessage) =>
+            message &&
+            (message.role === "user" || message.role === "assistant") &&
+            typeof message.content === "string",
+        );
         setLanguage(saved.language);
         setMessages(valid);
         if (VOICE_REGIONS.some((r) => r.code === saved.region)) setRegion(saved.region);
         if (typeof saved.voice === "string") setVoice(saved.voice);
         const pending = saved.pendingBooking;
-        if (pending && typeof pending.date === "string" && typeof pending.slot === "string" && typeof pending.doctor_id === "string" && typeof pending.notes === "string") setPendingBooking(pending);
+        if (
+          pending &&
+          typeof pending.date === "string" &&
+          typeof pending.slot === "string" &&
+          typeof pending.doctor_id === "string" &&
+          typeof pending.notes === "string"
+        )
+          setPendingBooking(pending);
       }
-    } catch { setStorageError("This conversation couldn't be restored on this device."); }
+    } catch {
+      setStorageError("This conversation couldn't be restored on this device.");
+    }
     setReady(true);
     return () => {
       mounted.current = false;
@@ -70,12 +103,22 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
   useEffect(() => {
     if (!ready) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ language, messages, pendingBooking, region, voice }));
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({ language, messages, pendingBooking, region, voice }),
+      );
       setStorageError("");
-    } catch { setStorageError("Device storage is unavailable. This conversation won't survive closing this page."); }
+    } catch {
+      setStorageError(
+        "Device storage is unavailable. This conversation won't survive closing this page.",
+      );
+    }
   }, [ready, storageKey, language, messages, pendingBooking, region, voice]);
 
-  const locale = language && language !== "en" ? languageByCode(language).locale : VOICE_REGIONS.find((r) => r.code === region)?.locale ?? "en-IN";
+  const locale =
+    language && language !== "en"
+      ? languageByCode(language).locale
+      : (VOICE_REGIONS.find((r) => r.code === region)?.locale ?? "en-IN");
 
   function scrollDown() {
     requestAnimationFrame(() => scrollRef.current?.scrollTo({ top: 999999 }));
@@ -86,9 +129,14 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
     const version = ++speakingVersion.current;
     setSpeaking(true);
     try {
-      await getVoiceEngine().speak(text.replace(/Booking ID:.*$/i, ""), nextLocale, voice === "auto" ? undefined : voice);
+      await getVoiceEngine().speak(
+        text.replace(/Booking ID:.*$/i, ""),
+        nextLocale,
+        voice === "auto" ? undefined : voice,
+      );
     } catch (error) {
-      if (mounted.current) setMicError(error instanceof Error ? error.message : "Speaker playback failed.");
+      if (mounted.current)
+        setMicError(error instanceof Error ? error.message : "Speaker playback failed.");
     } finally {
       if (mounted.current && version === speakingVersion.current) setSpeaking(false);
     }
@@ -96,7 +144,14 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
 
   const chat = useMutation({
     mutationFn: (next: ChatMessage[]) =>
-      callChat({ data: { messages: next, deviceOnly: true, ...(language ? { language } : {}), ...(pendingBooking ? { pendingBooking } : {}) } }),
+      callChat({
+        data: {
+          messages: next,
+          deviceOnly: true,
+          ...(language ? { language } : {}),
+          ...(pendingBooking ? { pendingBooking } : {}),
+        },
+      }),
     onSuccess: (result) => {
       busyRef.current = false;
       if (!mounted.current) return;
@@ -109,7 +164,16 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
     onError: (error) => {
       busyRef.current = false;
       if (!mounted.current) return;
-      setMessages((prev) => [...prev, { role: "assistant", content: error instanceof Error ? error.message : "Sorry, I couldn't reach the clinic system. Please use the form." }]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content:
+            error instanceof Error
+              ? error.message
+              : "Sorry, I couldn't reach the clinic system. Please use the form.",
+        },
+      ]);
     },
   });
 
@@ -117,7 +181,9 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
     if (busyRef.current || listening || transcribing || preparing) return;
     const lang = languageByCode(code);
     setLanguage(code);
-    setMessages((previous) => previous.length ? previous : [{ role: "assistant", content: lang.greeting }]);
+    setMessages((previous) =>
+      previous.length ? previous : [{ role: "assistant", content: lang.greeting }],
+    );
     if (!messages.length) void say(lang.greeting, false, code === "en" ? locale : lang.locale);
   }
 
@@ -145,7 +211,11 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
     setPreparing(true);
     try {
       const { finished, stop } = await startChatRecording();
-      if (!mounted.current) { stop(); await finished.catch(() => {}); return; }
+      if (!mounted.current) {
+        stop();
+        await finished.catch(() => {});
+        return;
+      }
       stopListenRef.current = stop;
       setPreparing(false);
       setListening(true);
@@ -158,11 +228,16 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
       const heard = await transcribeChat(file, language ?? "en", controller.signal);
       if (heard) send(heard);
     } catch (error) {
-      if (mounted.current) setMicError(error instanceof Error ? error.message : "Microphone unavailable.");
+      if (mounted.current)
+        setMicError(error instanceof Error ? error.message : "Microphone unavailable.");
     } finally {
       stopListenRef.current = () => {};
       abortRef.current = null;
-      if (mounted.current) { setListening(false); setPreparing(false); setTranscribing(false); }
+      if (mounted.current) {
+        setListening(false);
+        setPreparing(false);
+        setTranscribing(false);
+      }
     }
   }
 
@@ -171,33 +246,51 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
       <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle className="flex items-center gap-2">
           <MessageCircle className="h-5 w-5 text-primary" />
-           Siya · Voice Chat Bot
+          Siya · Voice Chat Bot
         </CardTitle>
         <div className="flex items-center gap-1">
-        <Button type="button" variant="ghost" size="icon" aria-label="Clear conversation" title="Clear conversation"
-          disabled={!ready || chat.isPending || listening || preparing || transcribing}
-          onClick={() => { speakingVersion.current += 1; setSpeaking(false); setMessages([]); setPendingBooking(null); setLanguage(null); setMicError(null); getVoiceEngine().stopSpeaking(); }}>
-          <Trash2 className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={speakingOn ? "Turn voice off" : "Turn voice on"}
-          title={speakingOn ? "Turn voice off" : "Turn voice on"}
-          onClick={() => {
-            speakingVersion.current += 1;
-            setSpeaking(false);
-            getVoiceEngine().stopSpeaking();
-            setSpeakingOn((v) => !v);
-          }}
-        >
-          {speakingOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-        </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Clear conversation"
+            title="Clear conversation"
+            disabled={!ready || chat.isPending || listening || preparing || transcribing}
+            onClick={() => {
+              speakingVersion.current += 1;
+              setSpeaking(false);
+              setMessages([]);
+              setPendingBooking(null);
+              setLanguage(null);
+              setMicError(null);
+              getVoiceEngine().stopSpeaking();
+            }}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={speakingOn ? "Turn voice off" : "Turn voice on"}
+            title={speakingOn ? "Turn voice off" : "Turn voice on"}
+            onClick={() => {
+              speakingVersion.current += 1;
+              setSpeaking(false);
+              getVoiceEngine().stopSpeaking();
+              setSpeakingOn((v) => !v);
+            }}
+          >
+            {speakingOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+          </Button>
         </div>
       </CardHeader>
 
       <CardContent className="flex flex-1 flex-col gap-3 overflow-hidden">
-        {!ready ? <p role="status" className="text-sm text-muted-foreground">Opening conversation…</p> : !language ? (
+        {!ready ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            Opening conversation…
+          </p>
+        ) : !language ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
             <p className="text-sm text-muted-foreground">
               Choose your language / भाषा निवडा / भाषा चुनें
@@ -212,60 +305,102 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
           </div>
         ) : (
           <>
-            <Conversation aria-label="Siya conversation" aria-live="polite" className="min-h-0 flex-1">
-            <ConversationContent className="gap-3 p-1">
-              {messages.map((m, i) => (
-                <Message key={i} from={m.role} className="max-w-[90%]">
-                  <MessageContent className="break-words group-[.is-user]:bg-primary group-[.is-user]:text-primary-foreground">
-                    {m.role === "assistant" ? <MessageResponse>{m.content}</MessageResponse> : m.content}
-                  </MessageContent>
-                </Message>
-              ))}
-              {chat.isPending && (
-                <Shimmer>Siya is responding…</Shimmer>
-              )}
-              {listening && (
-                <div className="ml-auto rounded-lg bg-primary/10 px-3 py-2 text-sm text-primary">
-                  Recording…
-                </div>
-              )}
-              {(preparing || transcribing) && <p role="status" className="text-sm text-muted-foreground">{preparing ? "Opening microphone…" : "Transcribing…"}</p>}
-              {speaking && <p role="status" className="text-xs text-primary">Siya is speaking…</p>}
-            </ConversationContent>
-            <ConversationScrollButton aria-label="Scroll to latest message" />
+            <Conversation
+              aria-label="Siya conversation"
+              aria-live="polite"
+              className="min-h-0 flex-1"
+            >
+              <ConversationContent className="gap-3 p-1">
+                {messages.map((m, i) => (
+                  <Message key={i} from={m.role} className="max-w-[90%]">
+                    <MessageContent className="break-words group-[.is-user]:bg-primary group-[.is-user]:text-primary-foreground">
+                      {m.role === "assistant" ? (
+                        <MessageResponse>{m.content}</MessageResponse>
+                      ) : (
+                        m.content
+                      )}
+                    </MessageContent>
+                  </Message>
+                ))}
+                {chat.isPending && <Shimmer>Siya is responding…</Shimmer>}
+                {listening && (
+                  <div className="ml-auto rounded-lg bg-primary/10 px-3 py-2 text-sm text-primary">
+                    Recording…
+                  </div>
+                )}
+                {(preparing || transcribing) && (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    {preparing ? "Opening microphone…" : "Transcribing…"}
+                  </p>
+                )}
+                {speaking && (
+                  <p role="status" className="text-xs text-primary">
+                    Siya is speaking…
+                  </p>
+                )}
+              </ConversationContent>
+              <ConversationScrollButton aria-label="Scroll to latest message" />
             </Conversation>
 
-            {micError && <p role="alert" className="text-xs text-destructive">{micError}</p>}
+            {micError && (
+              <p role="alert" className="text-xs text-destructive">
+                {micError}
+              </p>
+            )}
 
             {pendingBooking && (
               <div className="flex items-center gap-2 border-t border-border pt-3">
-                <Button type="button" onClick={() => send("Yes")} disabled={chat.isPending || listening || preparing || transcribing}>Confirm appointment</Button>
-                <Button type="button" variant="outline" onClick={() => { setPendingBooking(null); setInput("Change the time to "); }} disabled={chat.isPending || listening || preparing || transcribing}>Choose another time</Button>
+                <Button
+                  type="button"
+                  onClick={() => send("Yes")}
+                  disabled={chat.isPending || listening || preparing || transcribing}
+                >
+                  Confirm appointment
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setPendingBooking(null);
+                    setInput("Change the time to ");
+                  }}
+                  disabled={chat.isPending || listening || preparing || transcribing}
+                >
+                  Choose another time
+                </Button>
               </div>
             )}
 
             <PromptInput onSubmit={({ text }) => send(text)}>
               <PromptInputTextarea
-                value={input} aria-label="Message Siya"
+                value={input}
+                aria-label="Message Siya"
                 disabled={chat.isPending || listening || preparing || transcribing}
                 placeholder={canListen ? "Tap the mic or type…" : "Type your message…"}
                 onChange={(e) => setInput(e.target.value)}
               />
               <PromptInputFooter className="justify-between">
-              <Button
-                type="button"
-                size="icon"
-                variant={listening ? "default" : "outline"}
-                onClick={toggleMic}
-                disabled={!canListen || chat.isPending || preparing || transcribing}
-                aria-label={listening ? "Stop recording message" : "Record chat message"}
-                title={listening ? "Stop recording message" : "Record chat message"}
-              >
-                {canListen ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
-              </Button>
-              <PromptInputSubmit status={chat.isPending ? "submitted" : "ready"} disabled={!input.trim() || chat.isPending || listening || preparing || transcribing} aria-label="Send message" title="Send message">
-                <Send className="h-4 w-4" />
-              </PromptInputSubmit>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant={listening ? "default" : "outline"}
+                  onClick={toggleMic}
+                  disabled={!canListen || chat.isPending || preparing || transcribing}
+                  aria-label={listening ? "Stop recording message" : "Record chat message"}
+                  title={listening ? "Stop recording message" : "Record chat message"}
+                >
+                  {canListen ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
+                </Button>
+                <PromptInputSubmit
+                  status={chat.isPending ? "submitted" : "ready"}
+                  disabled={
+                    !input.trim() || chat.isPending || listening || preparing || transcribing
+                  }
+                  aria-label="Send message"
+                  title="Send message"
+                >
+                  <Send className="h-4 w-4" />
+                </PromptInputSubmit>
               </PromptInputFooter>
             </PromptInput>
             <div className="flex justify-center gap-2">
@@ -287,13 +422,27 @@ export function VoiceAssistant({ patientId, onBooked }: { patientId: string; onB
                 </Button>
               ))}
             </div>
-            <SiyaVoiceSettings region={region} voice={voice} language={language} disabled={chat.isPending || listening || preparing || transcribing}
-              onChange={(nextRegion, nextVoice) => { speakingVersion.current += 1; setSpeaking(false); getVoiceEngine().stopSpeaking(); setRegion(nextRegion); setVoice(nextVoice); }}
+            <SiyaVoiceSettings
+              region={region}
+              voice={voice}
+              language={language}
+              disabled={chat.isPending || listening || preparing || transcribing}
+              onChange={(nextRegion, nextVoice) => {
+                speakingVersion.current += 1;
+                setSpeaking(false);
+                getVoiceEngine().stopSpeaking();
+                setRegion(nextRegion);
+                setVoice(nextVoice);
+              }}
               onPreview={() => void say(languageByCode(language).greeting, true)}
             />
           </>
         )}
-        {storageError && <p role="alert" className="text-xs text-destructive">{storageError}</p>}
+        {storageError && (
+          <p role="alert" className="text-xs text-destructive">
+            {storageError}
+          </p>
+        )}
       </CardContent>
     </Card>
   );

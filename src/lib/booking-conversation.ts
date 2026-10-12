@@ -4,7 +4,9 @@ type Message = { role: "user" | "assistant"; content: string };
 type Doctor = { id: string; full_name: string };
 export function bookingConversation(messages: Message[], doctors: Doctor[], now = new Date()) {
   let receiptIndex = -1;
-  messages.forEach((message, index) => { if (message.role === "assistant" && /Booking ID:/i.test(message.content)) receiptIndex = index; });
+  messages.forEach((message, index) => {
+    if (message.role === "assistant" && /Booking ID:/i.test(message.content)) receiptIndex = index;
+  });
   const active = messages.slice(receiptIndex + 1);
   let date: string | null = null;
   let slot: string | null = null;
@@ -14,26 +16,50 @@ export function bookingConversation(messages: Message[], doctors: Doctor[], now 
   let seekingBooking = false;
   const reference = { instant: now, timezone: 330 };
   for (const message of active) {
-    if (message.role === "assistant") { previousQuestion = message.content; continue; }
+    if (message.role === "assistant") {
+      previousQuestion = message.content;
+      continue;
+    }
     const text = message.content.trim();
-    seekingBooking ||= /\b(book|appointment|visit|schedule|slot|confirm)\b|बुक|अपॉइंटमेंट|भेट/i.test(text);
-    const normalized = text.replace(/\b(\d{1,2})[.:](\d{2})\s*p\.?\s*m\.?/gi, "$1:$2 PM").replace(/\b(\d{1,2})[.:](\d{2})\s*a\.?\s*m\.?/gi, "$1:$2 AM");
+    seekingBooking ||=
+      /\b(book|appointment|visit|schedule|slot|confirm)\b|बुक|अपॉइंटमेंट|भेट/i.test(text);
+    const normalized = text
+      .replace(/\b(\d{1,2})[.:](\d{2})\s*p\.?\s*m\.?/gi, "$1:$2 PM")
+      .replace(/\b(\d{1,2})[.:](\d{2})\s*a\.?\s*m\.?/gi, "$1:$2 AM");
     const parsed = chrono.parse(normalized, reference, { forwardDate: true });
     const candidate = parsed.at(-1)?.start;
     if (candidate) {
-      if (candidate.isCertain("day") || candidate.isCertain("month") || /today|tomorrow|next|monday|tuesday|wednesday|thursday|friday|saturday|sunday/i.test(text)) {
+      if (
+        candidate.isCertain("day") ||
+        candidate.isCertain("month") ||
+        /today|tomorrow|next|monday|tuesday|wednesday|thursday|friday|saturday|sunday/i.test(text)
+      ) {
         date = `${candidate.get("year")}-${String(candidate.get("month")).padStart(2, "0")}-${String(candidate.get("day")).padStart(2, "0")}`;
       }
-      if (candidate.isCertain("hour")) slot = `${String(candidate.get("hour")).padStart(2, "0")}:${String(candidate.get("minute") ?? 0).padStart(2, "0")}`;
+      if (candidate.isCertain("hour"))
+        slot = `${String(candidate.get("hour")).padStart(2, "0")}:${String(candidate.get("minute") ?? 0).padStart(2, "0")}`;
     }
     const explicitDate = text.match(/\b20\d{2}-\d{2}-\d{2}\b/);
     if (explicitDate) date = explicitDate[0];
-    const found = doctors.find((item) => text.toLowerCase().includes(item.full_name.toLowerCase().replace(/^dr\.?\s*/, "")));
+    const found = doctors.find((item) =>
+      text.toLowerCase().includes(item.full_name.toLowerCase().replace(/^dr\.?\s*/, "")),
+    );
     if (found) doctor = found;
-    const reason = text.match(/(?:for (?:a |an |my )?|reason(?: is|:)?\s*|purpose(?: is|:)?\s*)(skin consultation|consultation|checkup|follow.up|acne(?: treatment)?|rash|eczema|pigmentation|hair loss|facial|treatment|[a-z]+ (?:consultation|treatment|checkup))/i);
+    const reason = text.match(
+      /(?:for (?:a |an |my )?|reason(?: is|:)?\s*|purpose(?: is|:)?\s*)(skin consultation|consultation|checkup|follow.up|acne(?: treatment)?|rash|eczema|pigmentation|hair loss|facial|treatment|[a-z]+ (?:consultation|treatment|checkup))/i,
+    );
     if (reason) notes = reason[1] ?? null;
-    else if (/reason for your visit/i.test(previousQuestion) && text && !/^yes|^no|^confirm/i.test(text)) notes = text;
-    else if (!notes) notes = text.match(/\b(consultation|checkup|acne|rash|eczema|pigmentation|hair loss|treatment)\b/i)?.[0] ?? null;
+    else if (
+      /reason for your visit/i.test(previousQuestion) &&
+      text &&
+      !/^yes|^no|^confirm/i.test(text)
+    )
+      notes = text;
+    else if (!notes)
+      notes =
+        text.match(
+          /\b(consultation|checkup|acne|rash|eczema|pigmentation|hair loss|treatment)\b/i,
+        )?.[0] ?? null;
   }
   return { seekingBooking, date, slot, doctor, notes };
 }
