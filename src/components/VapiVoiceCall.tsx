@@ -39,7 +39,9 @@ export function VapiVoiceCall() {
       if (!vapiRef.current) {
         const module = await import("@vapi-ai/web");
         const exported = module.default as unknown;
-        const Vapi = (typeof exported === "function" ? exported : (exported as { default: unknown }).default) as new (key: string) => VapiClient;
+        const Vapi = (
+          typeof exported === "function" ? exported : (exported as { default: unknown }).default
+        ) as new (key: string) => VapiClient;
         const vapi = new Vapi(config.publicKey);
         vapi.on("call-start", () => setStatus("live"));
         vapi.on("call-end", () => {
