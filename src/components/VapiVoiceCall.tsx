@@ -23,7 +23,13 @@ export function VapiVoiceCall() {
   const [error, setError] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
 
-  useEffect(() => () => { vapiRef.current?.stop(); vapiRef.current?.removeAllListeners?.(); }, []);
+  useEffect(
+    () => () => {
+      vapiRef.current?.stop();
+      vapiRef.current?.removeAllListeners?.();
+    },
+    [],
+  );
 
   async function start() {
     setError("");
@@ -34,16 +40,30 @@ export function VapiVoiceCall() {
         const { default: Vapi } = await import("@vapi-ai/web");
         const vapi = new Vapi(config.publicKey) as unknown as VapiClient;
         vapi.on("call-start", () => setStatus("live"));
-        vapi.on("call-end", () => { setStatus("idle"); setSpeaking(false); setMuted(false); });
+        vapi.on("call-end", () => {
+          setStatus("idle");
+          setSpeaking(false);
+          setMuted(false);
+        });
         vapi.on("speech-start", () => setSpeaking(true));
         vapi.on("speech-end", () => setSpeaking(false));
-        vapi.on("message", ((message: { type?: string; transcriptType?: string; role?: string; transcript?: string }) => {
+        vapi.on("message", ((message: {
+          type?: string;
+          transcriptType?: string;
+          role?: string;
+          transcript?: string;
+        }) => {
           const text = message.transcript;
           if (message.type === "transcript" && message.transcriptType === "final" && text)
-            setLines((previous) => [...previous.slice(-30), { role: message.role ?? "assistant", text }]);
+            setLines((previous) => [
+              ...previous.slice(-30),
+              { role: message.role ?? "assistant", text },
+            ]);
         }) as never);
         vapi.on("error", ((event: { error?: { message?: string }; message?: string }) => {
-          setError(event?.error?.message ?? event?.message ?? "The voice call failed. Please try again.");
+          setError(
+            event?.error?.message ?? event?.message ?? "The voice call failed. Please try again.",
+          );
           setStatus("idle");
         }) as never);
         vapiRef.current = vapi;
@@ -58,26 +78,70 @@ export function VapiVoiceCall() {
 
   return (
     <Card>
-      <CardHeader><CardTitle className="flex items-center gap-2"><Phone className="h-5 w-5 text-primary" />Talk to Siya live</CardTitle></CardHeader>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Phone className="h-5 w-5 text-primary" />
+          Talk to Siya live
+        </CardTitle>
+      </CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-sm text-muted-foreground">Start a two-way voice call with GlowCare’s clinic assistant. Allow microphone access when asked.</p>
+        <p className="text-sm text-muted-foreground">
+          Start a two-way voice call with GlowCare’s clinic assistant. Allow microphone access when
+          asked.
+        </p>
         <div className="flex flex-wrap items-center gap-2">
           {status === "idle" ? (
-            <Button onClick={start}><Phone className="mr-2 h-4 w-4" />Start voice call</Button>
+            <Button onClick={start}>
+              <Phone className="mr-2 h-4 w-4" />
+              Start voice call
+            </Button>
           ) : (
             <>
-              <Button variant="destructive" onClick={() => vapiRef.current?.stop()} disabled={status === "connecting"}><PhoneOff className="mr-2 h-4 w-4" />{status === "connecting" ? "Connecting…" : "End call"}</Button>
-              <Button variant="outline" disabled={status !== "live"} onClick={() => { const next = !muted; vapiRef.current?.setMuted(next); setMuted(next); }}>
-                {muted ? <MicOff className="mr-2 h-4 w-4" /> : <Mic className="mr-2 h-4 w-4" />}{muted ? "Unmute" : "Mute"}
+              <Button
+                variant="destructive"
+                onClick={() => vapiRef.current?.stop()}
+                disabled={status === "connecting"}
+              >
+                <PhoneOff className="mr-2 h-4 w-4" />
+                {status === "connecting" ? "Connecting…" : "End call"}
+              </Button>
+              <Button
+                variant="outline"
+                disabled={status !== "live"}
+                onClick={() => {
+                  const next = !muted;
+                  vapiRef.current?.setMuted(next);
+                  setMuted(next);
+                }}
+              >
+                {muted ? <MicOff className="mr-2 h-4 w-4" /> : <Mic className="mr-2 h-4 w-4" />}
+                {muted ? "Unmute" : "Mute"}
               </Button>
             </>
           )}
-          {status === "live" && <span role="status" className="text-sm text-primary">{speaking ? "Siya is speaking…" : "Listening…"}</span>}
+          {status === "live" && (
+            <span role="status" className="text-sm text-primary">
+              {speaking ? "Siya is speaking…" : "Listening…"}
+            </span>
+          )}
         </div>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {lines.length > 0 && <div aria-label="Call transcript" className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-border p-3 text-sm">
-          {lines.map((line, i) => <p key={i}><strong>{line.role === "user" ? "You" : "Siya"}:</strong> {line.text}</p>)}
-        </div>}
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        {lines.length > 0 && (
+          <div
+            aria-label="Call transcript"
+            className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-border p-3 text-sm"
+          >
+            {lines.map((line, i) => (
+              <p key={i}>
+                <strong>{line.role === "user" ? "You" : "Siya"}:</strong> {line.text}
+              </p>
+            ))}
+          </div>
+        )}
       </CardContent>
     </Card>
   );
