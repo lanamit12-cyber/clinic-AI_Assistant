@@ -23,3 +23,4 @@
 - Siya chat uses account-scoped device storage and an authenticated bounded WAV-to-SSE transcription endpoint; transcripts bypass clinic message persistence while confirmed appointments still use shared clinic records.
 - Parse booking turns in order with natural-language dates and times, starting fresh after saved receipts; latest corrections must replace old answers instead of trapping patients in repeated questions.
 - Regional speaker choices enumerate actual device voices and expose playback errors; never imply a country or state accent exists when the device has no matching voice.
+- The Vapi live call loads its browser-public key through a patient-only server function and imports the SDK on click; this keeps the call off SSR and away from staff or signed-out views.
