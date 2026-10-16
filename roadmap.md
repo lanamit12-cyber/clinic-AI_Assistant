@@ -53,4 +53,4 @@
 - [ ] Verify female speech on real devices; regional browser voice choices added, installed voices vary
 - [x] Diagnose doctor access and improve sign-in errors; signed-in Dr Damle portal verified
 - [ ] Verify fresh doctor password sign-in and audible speech across target devices; real-device audio/password checks unavailable
-- [ ] Integrate the existing Vapi clinic voice assistant; awaiting Vapi Public Key before connecting and testing calls
+- [x] Integrate the existing Vapi clinic voice assistant on the patient voice page

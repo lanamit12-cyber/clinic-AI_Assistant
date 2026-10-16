@@ -27,6 +27,7 @@ import { Link } from "@tanstack/react-router";
 import { isRecordingSupported } from "@/lib/voice";
 import { startVoiceRecording, serializeVoiceNote, type VoiceRecording } from "@/lib/voice-recorder";
 import { VoiceAssistant } from "@/components/VoiceAssistant";
+import { VapiVoiceCall } from "@/components/VapiVoiceCall";
 
 export const Route = createFileRoute("/book")({
   head: () => ({
@@ -180,6 +181,7 @@ function BookPage() {
       </div>
 
       <div className="mx-auto mt-10 max-w-3xl space-y-8">
+        {accountQuery.data?.isPatient && <VapiVoiceCall />}
         {accountQuery.data?.isPatient && accountQuery.data.profile?.id && <VoiceAssistant
           key={accountQuery.data.profile.id}
           patientId={accountQuery.data.profile.id}
