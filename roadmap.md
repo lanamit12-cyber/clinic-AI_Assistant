@@ -54,3 +54,5 @@
 - [x] Diagnose doctor access and improve sign-in errors; signed-in Dr Damle portal verified
 - [ ] Verify fresh doctor password sign-in and audible speech across target devices; real-device audio/password checks unavailable
 - [x] Integrate the existing Vapi clinic voice assistant on the patient voice page
+
+- [ ] Build admin dashboard for doctors, clinic hours, and receptionist approvals
