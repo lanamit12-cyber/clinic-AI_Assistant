@@ -38,8 +38,9 @@ export function VapiVoiceCall() {
         vapi.on("speech-start", () => setSpeaking(true));
         vapi.on("speech-end", () => setSpeaking(false));
         vapi.on("message", ((message: { type?: string; transcriptType?: string; role?: string; transcript?: string }) => {
-          if (message.type === "transcript" && message.transcriptType === "final" && message.transcript)
-            setLines((previous) => [...previous.slice(-30), { role: message.role ?? "assistant", text: message.transcript! }]);
+          const text = message.transcript;
+          if (message.type === "transcript" && message.transcriptType === "final" && text)
+            setLines((previous) => [...previous.slice(-30), { role: message.role ?? "assistant", text }]);
         }) as never);
         vapi.on("error", ((event: { error?: { message?: string }; message?: string }) => {
           setError(event?.error?.message ?? event?.message ?? "The voice call failed. Please try again.");
