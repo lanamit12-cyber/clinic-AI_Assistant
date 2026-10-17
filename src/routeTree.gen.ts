@@ -18,6 +18,7 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as PatientAppRouteImport } from './routes/patient-app'
 import { Route as ReceptionistSignupRouteImport } from './routes/receptionist-signup'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAppointmentsRouteImport } from './routes/_authenticated/appointments'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDoctorPortalRouteImport } from './routes/_authenticated/doctor-portal'
@@ -28,6 +29,7 @@ import { Route as AuthenticatedMyAppointmentsRouteImport } from './routes/_authe
 import { Route as AuthenticatedPatientsRouteImport } from './routes/_authenticated/patients'
 import { Route as AuthenticatedRemindersRouteImport } from './routes/_authenticated/reminders'
 import { Route as AuthenticatedStaffAccountsRouteImport } from './routes/_authenticated/staff-accounts'
+import { Route as AuthAdminRouteImport } from './routes/auth.admin'
 import { Route as AuthDoctorRouteImport } from './routes/auth.doctor'
 import { Route as AuthReceptionistRouteImport } from './routes/auth.receptionist'
 import { Route as AuthenticatedPatientsIdRouteImport } from './routes/_authenticated/patients.$id'
@@ -79,6 +81,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedAppointmentsRoute =
   AuthenticatedAppointmentsRouteImport.update({
@@ -134,6 +141,11 @@ const AuthenticatedStaffAccountsRoute =
     path: '/staff-accounts',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthAdminRoute = AuthAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthDoctorRoute = AuthDoctorRouteImport.update({
   id: '/doctor',
   path: '/doctor',
@@ -183,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/patient-app': typeof PatientAppRoute
   '/receptionist-signup': typeof ReceptionistSignupRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/appointments': typeof AuthenticatedAppointmentsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/doctor-portal': typeof AuthenticatedDoctorPortalRoute
@@ -193,6 +206,7 @@ export interface FileRoutesByFullPath {
   '/patients': typeof AuthenticatedPatientsRouteWithChildren
   '/reminders': typeof AuthenticatedRemindersRoute
   '/staff-accounts': typeof AuthenticatedStaffAccountsRoute
+  '/auth/admin': typeof AuthAdminRoute
   '/auth/doctor': typeof AuthDoctorRoute
   '/auth/receptionist': typeof AuthReceptionistRoute
   '/patients/$id': typeof AuthenticatedPatientsIdRoute
@@ -210,6 +224,7 @@ export interface FileRoutesByTo {
   '/patient-app': typeof PatientAppRoute
   '/receptionist-signup': typeof ReceptionistSignupRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/appointments': typeof AuthenticatedAppointmentsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/doctor-portal': typeof AuthenticatedDoctorPortalRoute
@@ -220,6 +235,7 @@ export interface FileRoutesByTo {
   '/patients': typeof AuthenticatedPatientsRouteWithChildren
   '/reminders': typeof AuthenticatedRemindersRoute
   '/staff-accounts': typeof AuthenticatedStaffAccountsRoute
+  '/auth/admin': typeof AuthAdminRoute
   '/auth/doctor': typeof AuthDoctorRoute
   '/auth/receptionist': typeof AuthReceptionistRoute
   '/patients/$id': typeof AuthenticatedPatientsIdRoute
@@ -239,6 +255,7 @@ export interface FileRoutesById {
   '/patient-app': typeof PatientAppRoute
   '/receptionist-signup': typeof ReceptionistSignupRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/appointments': typeof AuthenticatedAppointmentsRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/doctor-portal': typeof AuthenticatedDoctorPortalRoute
@@ -249,6 +266,7 @@ export interface FileRoutesById {
   '/_authenticated/patients': typeof AuthenticatedPatientsRouteWithChildren
   '/_authenticated/reminders': typeof AuthenticatedRemindersRoute
   '/_authenticated/staff-accounts': typeof AuthenticatedStaffAccountsRoute
+  '/auth/admin': typeof AuthAdminRoute
   '/auth/doctor': typeof AuthDoctorRoute
   '/auth/receptionist': typeof AuthReceptionistRoute
   '/_authenticated/patients/$id': typeof AuthenticatedPatientsIdRoute
@@ -268,6 +286,7 @@ export interface FileRouteTypes {
     | '/patient-app'
     | '/receptionist-signup'
     | '/reset-password'
+    | '/admin'
     | '/appointments'
     | '/dashboard'
     | '/doctor-portal'
@@ -278,6 +297,7 @@ export interface FileRouteTypes {
     | '/patients'
     | '/reminders'
     | '/staff-accounts'
+    | '/auth/admin'
     | '/auth/doctor'
     | '/auth/receptionist'
     | '/patients/$id'
@@ -295,6 +315,7 @@ export interface FileRouteTypes {
     | '/patient-app'
     | '/receptionist-signup'
     | '/reset-password'
+    | '/admin'
     | '/appointments'
     | '/dashboard'
     | '/doctor-portal'
@@ -305,6 +326,7 @@ export interface FileRouteTypes {
     | '/patients'
     | '/reminders'
     | '/staff-accounts'
+    | '/auth/admin'
     | '/auth/doctor'
     | '/auth/receptionist'
     | '/patients/$id'
@@ -323,6 +345,7 @@ export interface FileRouteTypes {
     | '/patient-app'
     | '/receptionist-signup'
     | '/reset-password'
+    | '/_authenticated/admin'
     | '/_authenticated/appointments'
     | '/_authenticated/dashboard'
     | '/_authenticated/doctor-portal'
@@ -333,6 +356,7 @@ export interface FileRouteTypes {
     | '/_authenticated/patients'
     | '/_authenticated/reminders'
     | '/_authenticated/staff-accounts'
+    | '/auth/admin'
     | '/auth/doctor'
     | '/auth/receptionist'
     | '/_authenticated/patients/$id'
@@ -423,6 +447,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/appointments': {
       id: '/_authenticated/appointments'
       path: '/appointments'
@@ -493,6 +524,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStaffAccountsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/auth/admin': {
+      id: '/auth/admin'
+      path: '/admin'
+      fullPath: '/auth/admin'
+      preLoaderRoute: typeof AuthAdminRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/auth/doctor': {
       id: '/auth/doctor'
       path: '/doctor'
@@ -559,6 +597,7 @@ const AuthenticatedPatientsRouteWithChildren =
   )
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedAppointmentsRoute: typeof AuthenticatedAppointmentsRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDoctorPortalRoute: typeof AuthenticatedDoctorPortalRoute
@@ -572,6 +611,7 @@ interface AuthenticatedRouteChildren {
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedAppointmentsRoute: AuthenticatedAppointmentsRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDoctorPortalRoute: AuthenticatedDoctorPortalRoute,
@@ -589,11 +629,13 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 )
 
 interface AuthRouteChildren {
+  AuthAdminRoute: typeof AuthAdminRoute
   AuthDoctorRoute: typeof AuthDoctorRoute
   AuthReceptionistRoute: typeof AuthReceptionistRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
+  AuthAdminRoute: AuthAdminRoute,
   AuthDoctorRoute: AuthDoctorRoute,
   AuthReceptionistRoute: AuthReceptionistRoute,
 }
