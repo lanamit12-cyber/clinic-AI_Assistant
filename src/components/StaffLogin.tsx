@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import type { ClinicRole } from "@/lib/access";
 
-type StaffLoginProps = { role: "doctor" | "receptionist" };
+type StaffLoginProps = { role: "doctor" | "receptionist" | "admin" };
 
 export function StaffLogin({ role }: StaffLoginProps) {
   const navigate = useNavigate();
@@ -43,7 +43,7 @@ export function StaffLogin({ role }: StaffLoginProps) {
         }
         if (roles.includes(role) || roles.includes("admin"))
           navigate({
-            to: role === "doctor" && roles.includes("doctor") ? "/doctor-portal" : "/dashboard",
+            to: role === "admin" ? "/admin" : role === "doctor" && roles.includes("doctor") ? "/doctor-portal" : "/dashboard",
             replace: true,
           });
       })
@@ -102,7 +102,7 @@ export function StaffLogin({ role }: StaffLoginProps) {
       await queryClient.cancelQueries();
       queryClient.clear();
       await navigate({
-        to: isDoctor && roles.includes("doctor") ? "/doctor-portal" : "/dashboard",
+        to: role === "admin" ? "/admin" : isDoctor && roles.includes("doctor") ? "/doctor-portal" : "/dashboard",
         replace: true,
       });
     } catch (error) {
@@ -123,7 +123,7 @@ export function StaffLogin({ role }: StaffLoginProps) {
             <Icon className="h-5 w-5" />
           </div>
           <CardTitle className="text-2xl">
-            {isDoctor ? "Doctor sign in" : "Receptionist sign in"}
+            {role === "admin" ? "Clinic admin sign in" : isDoctor ? "Doctor sign in" : "Receptionist sign in"}
           </CardTitle>
           <CardDescription>
             {isDoctor
@@ -154,13 +154,13 @@ export function StaffLogin({ role }: StaffLoginProps) {
               />
             </div>
             <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? "Signing in…" : `Sign in as ${isDoctor ? "doctor" : "receptionist"}`}
+              {isLoading ? "Signing in…" : `Sign in as ${role}`}
             </Button>
           </form>
           <Button asChild variant="ghost" className="mt-2 w-full">
             <Link to="/forgot-password">Forgot password?</Link>
           </Button>
-          {!isDoctor && (
+          {role === "receptionist" && (
             <Button asChild variant="outline" className="mt-4 w-full">
               <Link to="/receptionist-signup">Create receptionist account</Link>
             </Button>

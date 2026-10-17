@@ -18,6 +18,7 @@ export const Route = createFileRoute("/clinic-login")({
 function ClinicLogin() {
   return <div className="container mx-auto max-w-3xl px-4 py-12">
     <h1 className="text-3xl font-semibold">GlowCare Skin Clinic login</h1>
+    <Button asChild variant="outline" className="mt-5"><Link to="/auth/admin">Clinic admin sign in</Link></Button>
     <div className="my-8 grid gap-4 sm:grid-cols-2">
       <section className="border-y border-border py-6">
         <UserRoundCheck className="mb-3 h-6 w-6 text-primary" />
