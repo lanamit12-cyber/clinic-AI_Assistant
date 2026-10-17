@@ -1,4 +1,6 @@
 import { allSlots, clinicParts, formatSlot, slotToISO } from "./slots";
+import { readClinicHours } from "./clinic-hours.server";
+import { hoursSummary } from "./clinic-hours";
 
 export async function listDoctors() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -27,7 +29,7 @@ export async function slotAvailability(date: string, doctorId?: string) {
       .map((a) => clinicParts(a.scheduled_at).slot),
   );
 
-  return allSlots().map((slot) => ({
+  return allSlots(await readClinicHours()).map((slot) => ({
     slot,
     label: formatSlot(slot),
     available: !taken.has(slot),
@@ -52,8 +54,9 @@ export async function bookSlot(input: BookingInput) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !Number.isFinite(new Date(`${input.date}T00:00:00+05:30`).getTime())) {
     throw new Error("Please choose a valid appointment date.");
   }
-  if (!allSlots().includes(input.slot)) {
-    throw new Error("That time is outside clinic hours (10:30 AM–2:30 PM and 6:30 PM–10:00 PM).");
+  const sessions = await readClinicHours();
+  if (!allSlots(sessions).includes(input.slot)) {
+    throw new Error(`That time is outside clinic hours: ${hoursSummary(sessions)}.`);
   }
   if (new Date(slotToISO(input.date, input.slot)).getTime() <= Date.now()) {
     throw new Error("That time has passed. Please choose a future appointment.");

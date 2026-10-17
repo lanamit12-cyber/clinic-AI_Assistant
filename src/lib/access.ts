@@ -17,7 +17,7 @@ export function canOpenStaffPath(pathname: string, roles: ClinicRole[]): boolean
   if (pathname === "/dashboard") return isReception;
 
   if (pathname === "/my-appointments") return roles.includes("patient");
-  if (pathname === "/doctors") return isAdmin;
+  if (pathname === "/doctors" || pathname === "/admin") return isAdmin;
   if (pathname === "/reminders" || pathname === "/exports" || pathname === "/inbox" || pathname === "/staff-accounts") return isReception;
   if (pathname === "/dashboard" || pathname === "/appointments" || pathname.startsWith("/patients")) {
     return isReception || isDoctor;

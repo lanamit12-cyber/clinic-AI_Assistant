@@ -17,9 +17,9 @@ function toHHMM(mins: number) {
 }
 
 /** All bookable 30-minute start times, e.g. "10:30" ... "21:30". */
-export function allSlots(): string[] {
+export function allSlots(sessions: readonly { start: string; end: string }[] = SESSIONS): string[] {
   const out: string[] = [];
-  for (const s of SESSIONS) {
+  for (const s of sessions) {
     for (let t = toMinutes(s.start); t + SLOT_MINUTES <= toMinutes(s.end); t += SLOT_MINUTES) {
       out.push(toHHMM(t));
     }
