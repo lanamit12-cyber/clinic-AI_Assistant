@@ -64,6 +64,13 @@
       "when": 1791451703143,
       "tag": "0008_strict_appointment_voice_note_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792221086658,
+      "tag": "0009_clinic_admin_hours",
+      "breakpoints": true
     }
   ]
 }

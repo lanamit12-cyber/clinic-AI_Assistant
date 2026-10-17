@@ -112,6 +112,24 @@ export type Database = {
           },
         ]
       }
+      clinic_hours: {
+        Row: {
+          id: boolean
+          sessions: Json
+          updated_at: string
+        }
+        Insert: {
+          id?: boolean
+          sessions?: Json
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          sessions?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       doctors: {
         Row: {
           bio: string | null
