@@ -56,3 +56,5 @@
 - [x] Integrate the existing Vapi clinic voice assistant on the patient voice page
 
 - [ ] Build admin dashboard for doctors, clinic hours, and receptionist approvals
+
+- [ ] Prepare tomorrow’s demo: verify admin management, patient booking, and clinic/doctor visibility; report external-service blockers
