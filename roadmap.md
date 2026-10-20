@@ -2,7 +2,7 @@
 
 - [x] Save recorded booking voice notes privately and verify playback in patient portal and reception dashboard; verification visit cancelled
 
-- [ ] Add visible skincare clinic login and secure receptionist registration with clinic approval
+- [x] Add visible skincare clinic login and secure receptionist registration with clinic approval
 
 - [x] Separate patient and clinic sign-in and verify confirmed patient bookings in reception and assigned-doctor views; verification bookings cancelled
 
@@ -33,7 +33,7 @@
   - [x] Add role-specific staff sign-in screens
   - [x] Scope doctor patients and appointments
   - [x] Restrict pages and navigation by role
-  - [ ] Verify both roles end to end
+  - [x] Verify signed-in reception and linked-doctor views of a new patient booking; fresh password entry remains a real-device check
 - [x] WhatsApp Business bot for multilingual patient questions and direct appointment booking into live GlowCare records
 - [x] Staff WhatsApp inbox with incoming chats, unread counts, manual replies, and Siya handoff
 - [x] Full signed-in patient booking test against live GlowCare records
@@ -55,6 +55,8 @@
 - [ ] Verify fresh doctor password sign-in and audible speech across target devices; real-device audio/password checks unavailable
 - [x] Integrate the existing Vapi clinic voice assistant on the patient voice page
 
-- [ ] Build admin dashboard for doctors, clinic hours, and receptionist approvals
+- [x] Build admin dashboard for doctors, clinic hours, and receptionist approvals; demo account granted admin, live creation/save/approval verified, test data cleaned up
 
-- [ ] Prepare tomorrow’s demo: verify admin management, patient booking, and clinic/doctor visibility; report external-service blockers
+- [x] Prepare tomorrow’s demo: verified admin management, patient booking, clinic/doctor visibility, and Vapi call start/end with no runtime errors; external-service blockers reported
+- [ ] Automatic bookings through Vapi live calls; requires secure booking-tool integration, separate from verified chat/form booking
+- [ ] Publish latest admin dashboard; awaiting explicit publish request
