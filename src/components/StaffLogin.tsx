@@ -43,7 +43,12 @@ export function StaffLogin({ role }: StaffLoginProps) {
         }
         if (roles.includes(role) || roles.includes("admin"))
           navigate({
-            to: role === "admin" ? "/admin" : role === "doctor" && roles.includes("doctor") ? "/doctor-portal" : "/dashboard",
+            to:
+              role === "admin"
+                ? "/admin"
+                : role === "doctor" && roles.includes("doctor")
+                  ? "/doctor-portal"
+                  : "/dashboard",
             replace: true,
           });
       })
@@ -88,12 +93,12 @@ export function StaffLogin({ role }: StaffLoginProps) {
         setIsLoading(false);
         setLoginError(
           !allowed
-            ? `This account does not have ${isDoctor ? "doctor" : "receptionist"} access.`
+            ? `This account does not have ${role} access.`
             : "This doctor account is not linked to a doctor profile.",
         );
         toast.error(
           !allowed
-            ? `This account does not have ${isDoctor ? "doctor" : "receptionist"} access.`
+            ? `This account does not have ${role} access.`
             : "This doctor account is not linked to a doctor profile.",
         );
         return;
@@ -102,7 +107,12 @@ export function StaffLogin({ role }: StaffLoginProps) {
       await queryClient.cancelQueries();
       queryClient.clear();
       await navigate({
-        to: role === "admin" ? "/admin" : isDoctor && roles.includes("doctor") ? "/doctor-portal" : "/dashboard",
+        to:
+          role === "admin"
+            ? "/admin"
+            : isDoctor && roles.includes("doctor")
+              ? "/doctor-portal"
+              : "/dashboard",
         replace: true,
       });
     } catch (error) {
@@ -123,7 +133,11 @@ export function StaffLogin({ role }: StaffLoginProps) {
             <Icon className="h-5 w-5" />
           </div>
           <CardTitle className="text-2xl">
-            {role === "admin" ? "Clinic admin sign in" : isDoctor ? "Doctor sign in" : "Receptionist sign in"}
+            {role === "admin"
+              ? "Clinic admin sign in"
+              : isDoctor
+                ? "Doctor sign in"
+                : "Receptionist sign in"}
           </CardTitle>
           <CardDescription>
             {isDoctor

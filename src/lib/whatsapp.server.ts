@@ -1,6 +1,8 @@
 import { clinicConfig } from "./clinic-config";
 import { bookSlot, listDoctors, slotAvailability } from "./booking.server";
 import { formatSlot, todayISODate } from "./slots";
+import { readClinicHours } from "./clinic-hours.server";
+import { hoursSummary } from "./clinic-hours";
 
 type Language = "en" | "hi" | "mr";
 type SessionState =
@@ -39,7 +41,8 @@ const messages = {
     invalidChoice: "Please reply with one of the listed numbers.",
     noSlots: "There are no free appointments on that date. Please send another date.",
     noDoctors: "No doctors are available right now. Please try again later.",
-    bookingFailed: "I could not complete that booking because the selected time is no longer available. Reply BOOK to try another time.",
+    bookingFailed:
+      "I could not complete that booking because the selected time is no longer available. Reply BOOK to try another time.",
     cancelled: "Booking cancelled. Reply BOOK whenever you want to start again.",
     help: "Reply BOOK to make an appointment, HOURS for clinic hours, TREATMENTS for services, or CANCEL to stop booking.",
   },
@@ -54,7 +57,8 @@ const messages = {
     invalidChoice: "कृपया सूची में से कोई नंबर लिखें।",
     noSlots: "उस तारीख़ पर समय उपलब्ध नहीं है। कृपया दूसरी तारीख़ भेजें।",
     noDoctors: "अभी कोई डॉक्टर उपलब्ध नहीं है। कृपया थोड़ी देर बाद फिर कोशिश करें।",
-    bookingFailed: "चुना हुआ समय अब उपलब्ध नहीं है, इसलिए बुकिंग पूरी नहीं हुई। नया समय चुनने के लिए BOOK लिखें।",
+    bookingFailed:
+      "चुना हुआ समय अब उपलब्ध नहीं है, इसलिए बुकिंग पूरी नहीं हुई। नया समय चुनने के लिए BOOK लिखें।",
     cancelled: "बुकिंग रद्द कर दी गई। दोबारा शुरू करने के लिए BOOK लिखें।",
     help: "अपॉइंटमेंट के लिए BOOK, समय के लिए HOURS, सेवाओं के लिए TREATMENTS या रोकने के लिए CANCEL लिखें।",
   },
@@ -69,7 +73,8 @@ const messages = {
     invalidChoice: "कृपया यादीतील क्रमांक लिहा.",
     noSlots: "त्या तारखेला वेळ उपलब्ध नाही. कृपया दुसरी तारीख पाठवा.",
     noDoctors: "सध्या कोणतेही डॉक्टर उपलब्ध नाहीत. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.",
-    bookingFailed: "निवडलेली वेळ आता उपलब्ध नसल्यामुळे बुकिंग पूर्ण झाली नाही. दुसरी वेळ निवडण्यासाठी BOOK लिहा.",
+    bookingFailed:
+      "निवडलेली वेळ आता उपलब्ध नसल्यामुळे बुकिंग पूर्ण झाली नाही. दुसरी वेळ निवडण्यासाठी BOOK लिहा.",
     cancelled: "बुकिंग रद्द केली. पुन्हा सुरू करण्यासाठी BOOK लिहा.",
     help: "अपॉइंटमेंटसाठी BOOK, वेळेसाठी HOURS, सेवांसाठी TREATMENTS किंवा थांबण्यासाठी CANCEL लिहा.",
   },
@@ -89,7 +94,9 @@ function isLanguageCommand(text: string) {
 }
 
 function isBookCommand(text: string) {
-  return /^(book|booking|appointment|अपॉइंटमेंट|अपॉइंटमेंट बुक|बुक|नियुक्ति|अपॉइंटमेंट हवी|भेट बुक)$/i.test(text.trim());
+  return /^(book|booking|appointment|अपॉइंटमेंट|अपॉइंटमेंट बुक|बुक|नियुक्ति|अपॉइंटमेंट हवी|भेट बुक)$/i.test(
+    text.trim(),
+  );
 }
 
 function dateFromText(text: string): string | null {
@@ -113,7 +120,9 @@ function chosenIndex(text: string, count: number): number | null {
 
 async function saveSession(session: Session) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { error } = await supabaseAdmin.from("whatsapp_sessions").upsert(session, { onConflict: "phone" });
+  const { error } = await supabaseAdmin
+    .from("whatsapp_sessions")
+    .upsert(session, { onConflict: "phone" });
   if (error) throw new Error(error.message);
 }
 
@@ -128,14 +137,10 @@ async function getSession(phone: string): Promise<Session> {
   return (data as Session | null) ?? { phone, state: "idle", language: "en", booking_data: {} };
 }
 
-function clinicAnswer(text: string, language: Language): string | null {
+async function clinicAnswer(text: string, language: Language): Promise<string | null> {
   const value = text.toLowerCase();
   if (/hours|time|timing|समय|वेळ/.test(value)) {
-    return language === "mr"
-      ? "क्लिनिकची वेळ सकाळी 10:30 ते दुपारी 2:30 आणि संध्याकाळी 6:30 ते रात्री 10:00 आहे."
-      : language === "hi"
-        ? "क्लिनिक का समय सुबह 10:30 से दोपहर 2:30 और शाम 6:30 से रात 10:00 है।"
-        : "Clinic hours are 10:30 AM–2:30 PM and 6:30 PM–10:00 PM.";
+    return `${language === "mr" ? "क्लिनिकची वेळ" : language === "hi" ? "क्लिनिक का समय" : "Clinic hours"}: ${hoursSummary(await readClinicHours())}.`;
   }
   if (/treatment|service|skin|acne|hair|सेवा|उपचार/.test(value)) {
     return `${language === "en" ? "GlowCare services include" : language === "hi" ? "GlowCare की सेवाएँ" : "GlowCare सेवा"}: ${clinicConfig.treatments.join(", ")}.`;
@@ -187,16 +192,23 @@ export async function handleWhatsAppText(phone: string, incomingText: string): P
     if (session.state === "idle") return copy.welcome;
     if (session.state === "awaiting_name") return copy.name;
     if (session.state === "awaiting_date") return copy.date;
-    if (session.state === "awaiting_doctor") return `${copy.doctor}\n${(await listDoctors()).map((doctor, index) => `${index + 1}. ${doctor.full_name} — ${doctor.specialty}`).join("\n")}`;
-    if (session.state === "awaiting_slot" && session.booking_data.date && session.booking_data.doctor_id) {
-      const slots = (await slotAvailability(session.booking_data.date, session.booking_data.doctor_id)).filter((slot) => slot.available);
+    if (session.state === "awaiting_doctor")
+      return `${copy.doctor}\n${(await listDoctors()).map((doctor, index) => `${index + 1}. ${doctor.full_name} — ${doctor.specialty}`).join("\n")}`;
+    if (
+      session.state === "awaiting_slot" &&
+      session.booking_data.date &&
+      session.booking_data.doctor_id
+    ) {
+      const slots = (
+        await slotAvailability(session.booking_data.date, session.booking_data.doctor_id)
+      ).filter((slot) => slot.available);
       return `${copy.slot}\n${slots.map((slot, index) => `${index + 1}. ${slot.label}`).join("\n")}`;
     }
     return copy.reason;
   }
 
   if (session.state === "idle") {
-    const answer = clinicAnswer(incomingText, session.language);
+    const answer = await clinicAnswer(incomingText, session.language);
     if (answer) return `${answer}\n\n${copy.help}`;
     if (!isBookCommand(incomingText)) return copy.welcome;
     await saveSession({ ...session, state: "awaiting_name", booking_data: {} });
@@ -206,7 +218,11 @@ export async function handleWhatsAppText(phone: string, incomingText: string): P
   if (session.state === "awaiting_name") {
     const fullName = incomingText.trim().slice(0, 120);
     if (fullName.length < 2) return copy.name;
-    await saveSession({ ...session, state: "awaiting_date", booking_data: { full_name: fullName } });
+    await saveSession({
+      ...session,
+      state: "awaiting_date",
+      booking_data: { full_name: fullName },
+    });
     return copy.date;
   }
 
@@ -215,7 +231,11 @@ export async function handleWhatsAppText(phone: string, incomingText: string): P
     if (!date) return copy.invalidDate;
     const doctors = await listDoctors();
     if (!doctors.length) return copy.noDoctors;
-    await saveSession({ ...session, state: "awaiting_doctor", booking_data: { ...session.booking_data, date } });
+    await saveSession({
+      ...session,
+      state: "awaiting_doctor",
+      booking_data: { ...session.booking_data, date },
+    });
     return `${copy.doctor}\n${doctors.map((doctor, index) => `${index + 1}. ${doctor.full_name} — ${doctor.specialty}`).join("\n")}`;
   }
 
@@ -225,7 +245,9 @@ export async function handleWhatsAppText(phone: string, incomingText: string): P
     if (index === null) return copy.invalidChoice;
     const doctor = doctors[index];
     if (!doctor || !session.booking_data.date) return copy.date;
-    const slots = (await slotAvailability(session.booking_data.date, doctor.id)).filter((slot) => slot.available);
+    const slots = (await slotAvailability(session.booking_data.date, doctor.id)).filter(
+      (slot) => slot.available,
+    );
     if (!slots.length) {
       const resetBooking: BookingData = {};
       if (session.booking_data.full_name) resetBooking.full_name = session.booking_data.full_name;
@@ -235,7 +257,11 @@ export async function handleWhatsAppText(phone: string, incomingText: string): P
     await saveSession({
       ...session,
       state: "awaiting_slot",
-      booking_data: { ...session.booking_data, doctor_id: doctor.id, doctor_name: doctor.full_name },
+      booking_data: {
+        ...session.booking_data,
+        doctor_id: doctor.id,
+        doctor_name: doctor.full_name,
+      },
     });
     return `${copy.slot}\n${slots.map((slot, slotIndex) => `${slotIndex + 1}. ${slot.label}`).join("\n")}`;
   }
@@ -248,7 +274,11 @@ export async function handleWhatsAppText(phone: string, incomingText: string): P
     if (index === null) return copy.invalidChoice;
     const selected = slots[index];
     if (!selected) return copy.invalidChoice;
-    await saveSession({ ...session, state: "awaiting_reason", booking_data: { ...session.booking_data, slot: selected.slot } });
+    await saveSession({
+      ...session,
+      state: "awaiting_reason",
+      booking_data: { ...session.booking_data, slot: selected.slot },
+    });
     return copy.reason;
   }
 
@@ -273,7 +303,8 @@ export async function handleWhatsAppText(phone: string, incomingText: string): P
     });
   } catch (error) {
     await saveSession({ ...session, state: "idle", booking_data: {} });
-    if (error instanceof Error && /already booked|outside clinic hours/i.test(error.message)) return copy.bookingFailed;
+    if (error instanceof Error && /already booked|outside clinic hours/i.test(error.message))
+      return copy.bookingFailed;
     throw error;
   }
   await saveSession({ ...session, state: "idle", booking_data: {} });
@@ -287,7 +318,8 @@ export async function handleWhatsAppText(phone: string, incomingText: string): P
 export async function sendWhatsAppText(phone: string, body: string) {
   const lovableKey = process.env["LOVABLE_API_KEY"];
   const connectionKey = process.env["WHATSAPP_API_KEY"];
-  if (!lovableKey || !connectionKey) throw new Error("WhatsApp Business is not connected to GlowCare.");
+  if (!lovableKey || !connectionKey)
+    throw new Error("WhatsApp Business is not connected to GlowCare.");
 
   const response = await fetch("https://connector-gateway.lovable.dev/whatsapp/messages", {
     method: "POST",
@@ -296,7 +328,12 @@ export async function sendWhatsAppText(phone: string, body: string) {
       "X-Connection-Api-Key": connectionKey,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ messaging_product: "whatsapp", to: phone.replace(/^\+/, ""), type: "text", text: { body } }),
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      to: phone.replace(/^\+/, ""),
+      type: "text",
+      text: { body },
+    }),
   });
   const responseBody = await response.text();
   if (!response.ok) throw new Error(`WhatsApp send failed [${response.status}]: ${responseBody}`);
