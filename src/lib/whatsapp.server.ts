@@ -1,6 +1,8 @@
 import { clinicConfig } from "./clinic-config";
 import { bookSlot, listDoctors, slotAvailability } from "./booking.server";
 import { formatSlot, todayISODate } from "./slots";
+import { readClinicHours } from "./clinic-hours.server";
+import { hoursSummary } from "./clinic-hours";
 
 type Language = "en" | "hi" | "mr";
 type SessionState =
@@ -128,14 +130,10 @@ async function getSession(phone: string): Promise<Session> {
   return (data as Session | null) ?? { phone, state: "idle", language: "en", booking_data: {} };
 }
 
-function clinicAnswer(text: string, language: Language): string | null {
+async function clinicAnswer(text: string, language: Language): Promise<string | null> {
   const value = text.toLowerCase();
   if (/hours|time|timing|समय|वेळ/.test(value)) {
-    return language === "mr"
-      ? "क्लिनिकची वेळ सकाळी 10:30 ते दुपारी 2:30 आणि संध्याकाळी 6:30 ते रात्री 10:00 आहे."
-      : language === "hi"
-        ? "क्लिनिक का समय सुबह 10:30 से दोपहर 2:30 और शाम 6:30 से रात 10:00 है।"
-        : "Clinic hours are 10:30 AM–2:30 PM and 6:30 PM–10:00 PM.";
+    return `${language === "mr" ? "क्लिनिकची वेळ" : language === "hi" ? "क्लिनिक का समय" : "Clinic hours"}: ${hoursSummary(await readClinicHours())}.`;
   }
   if (/treatment|service|skin|acne|hair|सेवा|उपचार/.test(value)) {
     return `${language === "en" ? "GlowCare services include" : language === "hi" ? "GlowCare की सेवाएँ" : "GlowCare सेवा"}: ${clinicConfig.treatments.join(", ")}.`;
@@ -196,7 +194,7 @@ export async function handleWhatsAppText(phone: string, incomingText: string): P
   }
 
   if (session.state === "idle") {
-    const answer = clinicAnswer(incomingText, session.language);
+    const answer = await clinicAnswer(incomingText, session.language);
     if (answer) return `${answer}\n\n${copy.help}`;
     if (!isBookCommand(incomingText)) return copy.welcome;
     await saveSession({ ...session, state: "awaiting_name", booking_data: {} });

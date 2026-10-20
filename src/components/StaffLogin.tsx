@@ -88,12 +88,12 @@ export function StaffLogin({ role }: StaffLoginProps) {
         setIsLoading(false);
         setLoginError(
           !allowed
-            ? `This account does not have ${isDoctor ? "doctor" : "receptionist"} access.`
+            ? `This account does not have ${role} access.`
             : "This doctor account is not linked to a doctor profile.",
         );
         toast.error(
           !allowed
-            ? `This account does not have ${isDoctor ? "doctor" : "receptionist"} access.`
+            ? `This account does not have ${role} access.`
             : "This doctor account is not linked to a doctor profile.",
         );
         return;

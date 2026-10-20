@@ -90,6 +90,9 @@ export const assistantChat = createServerFn({ method: "POST" })
     const { clinicConfig } = await import("./clinic-config");
     const { createGatewayRunFetch } = await import("./ai-run-id.server");
     const account = await accountBookingDetails(context.userId);
+    const { readClinicHours } = await import("./clinic-hours.server");
+    const { hoursSummary } = await import("./clinic-hours");
+    const sessions = await readClinicHours();
 
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) {
@@ -147,8 +150,8 @@ export const assistantChat = createServerFn({ method: "POST" })
       if (!date || !slot || !doctor || !notes) return { reply: "Please provide your date, time, doctor and visit reason.", booked: false };
       const { slotAvailability } = await import("./booking.server");
       const { allSlots, formatSlot, slotToISO } = await import("./slots");
-      if (!allSlots().includes(slot) || new Date(slotToISO(date, slot)).getTime() <= Date.now()) {
-        const reply = "That time is outside clinic hours or has passed. Please choose a future time between 10:30 AM–2:30 PM or 6:30 PM–10:00 PM.";
+      if (!allSlots(sessions).includes(slot) || new Date(slotToISO(date, slot)).getTime() <= Date.now()) {
+        const reply = `That time is outside clinic hours or has passed. Clinic hours: ${hoursSummary(sessions)}.`;
         await record(reply); return { reply, booked: false };
       }
       const available = await slotAvailability(date, doctor.id);
@@ -171,7 +174,7 @@ export const assistantChat = createServerFn({ method: "POST" })
           `Introduce yourself as ${clinicConfig.assistantName} from ${clinicConfig.name} in your first reply only.`,
           `Always reply in ${languageName}, no matter which language the patient writes in.`,
           `Today's date is ${todayISODate()} (clinic timezone IST).`,
-          "Clinic hours: 10:30 AM to 2:30 PM and 6:30 PM to 10:00 PM. Appointments are 30 minutes.",
+          `Clinic hours: ${hoursSummary(sessions)}. Appointments are 30 minutes.`,
           `Common reasons patients visit: ${clinicConfig.treatments.join(", ")}.`,
           `The signed-in patient is ${account.full_name}. Their verified account details must be used for every booking. Collect only their preferred date, time, doctor, and visit reason.`,
           "Use tools to find doctors and free slots. Once the patient gives a date, time, doctor and reason, call prepareBooking immediately. The app asks for confirmation and saves the appointment after the patient agrees. Do not claim a booking has been saved yourself.",

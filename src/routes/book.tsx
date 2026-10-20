@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,9 @@ import {
   getClinicDoctors,
   getSlotAvailability,
 } from "@/lib/booking.functions";
-import { sessionOf, todayISODate } from "@/lib/slots";
+import { formatSlot, todayISODate } from "@/lib/slots";
+import { getClinicHours } from "@/lib/admin.functions";
+import { hoursSummary } from "@/lib/clinic-hours";
 import { getMyAccount } from "@/lib/clinic.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "@tanstack/react-router";
@@ -36,7 +38,7 @@ export const Route = createFileRoute("/book")({
       {
         name: "description",
         content:
-          "Book a 30-minute clinic appointment online. Morning 10:30 AM–2:30 PM, evening 6:30 PM–10:00 PM.",
+          "Book a 30-minute GlowCare appointment online during the clinic's current opening hours.",
       },
       { property: "og:title", content: "Book an Appointment — GlowCare Skin Clinic" },
       {
@@ -121,13 +123,7 @@ function BookPage() {
     enabled: signedIn === true,
   });
 
-  const grouped = useMemo(() => {
-    const slots = slotsQuery.data ?? [];
-    return {
-      Morning: slots.filter((s) => sessionOf(s.slot) === "Morning"),
-      Evening: slots.filter((s) => sessionOf(s.slot) === "Evening"),
-    };
-  }, [slotsQuery.data]);
+  const hoursQuery = useQuery({ queryKey: ["clinic-hours"], queryFn: () => getClinicHours(), refetchInterval: 15000 });
 
   const booking = useMutation({
     mutationFn: async () =>
@@ -250,14 +246,14 @@ function BookPage() {
               {slotsQuery.isLoading ? (
                 <p className="text-sm text-muted-foreground">Loading times…</p>
               ) : (
-                (["Morning", "Evening"] as const).map((session) => (
-                  <div key={session}>
+                (hoursQuery.data ?? []).map((hours) => (
+                  <div key={hours.label}>
                     <div className="mb-2 flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                      {session === "Morning" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                      {session === "Morning" ? "Morning (10:30 AM – 2:30 PM)" : "Evening (6:30 PM – 10:00 PM)"}
+                      {hours.label === "Morning" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                      {hours.label} ({formatSlot(hours.start)} – {formatSlot(hours.end)})
                     </div>
                     <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                      {grouped[session].map((s) => (
+                      {(slotsQuery.data ?? []).filter(s => s.slot >= hours.start && s.slot < hours.end).map((s) => (
                         <Button
                           key={s.slot}
                           type="button"
@@ -275,6 +271,8 @@ function BookPage() {
               )}
             </div>
 
+            {hoursQuery.isError && <p role="alert" className="text-sm text-destructive">Clinic hours could not be loaded.</p>}
+            {hoursQuery.data?.length === 0 && <p className="text-sm text-muted-foreground">{hoursSummary([])}</p>}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <Label htmlFor="notes">Reason for visit (optional)</Label>
