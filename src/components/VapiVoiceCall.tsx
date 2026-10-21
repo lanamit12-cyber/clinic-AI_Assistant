@@ -12,16 +12,16 @@ type VapiClient = {
   on: (event: string, handler: (...args: never[]) => void) => void;
   removeAllListeners?: () => void;
 };
-type Line = { role: string; text: string };
+import type { CallLine } from "@/lib/vapi-booking";
 
-export function VapiVoiceCall() {
+export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => void }) {
   const loadConfig = useServerFn(getVapiConfig);
   const vapiRef = useRef<VapiClient | null>(null);
   const [status, setStatus] = useState<"idle" | "connecting" | "live">("idle");
   const [speaking, setSpeaking] = useState(false);
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState("");
-  const [lines, setLines] = useState<Line[]>([]);
+  const [lines, setLines] = useState<CallLine[]>([]);
 
   useEffect(
     () => () => {
@@ -90,8 +90,7 @@ export function VapiVoiceCall() {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          Start a two-way voice call with GlowCare’s clinic assistant. Allow microphone access when
-          asked.
+          GlowCare’s voice appointment consultation
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {status === "idle" ? (
@@ -146,6 +145,15 @@ export function VapiVoiceCall() {
             ))}
           </div>
         )}
+        {lines.some((line) => line.role === "user") && (
+          <Button variant="outline" onClick={() => {
+            vapiRef.current?.stop();
+            onReview(lines);
+          }}>
+            Review appointment details
+          </Button>
+        )}
+        <p className="text-sm text-muted-foreground">Appointment not saved until you confirm below.</p>
       </CardContent>
     </Card>
   );
