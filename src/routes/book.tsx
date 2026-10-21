@@ -202,10 +202,10 @@ function BookPage() {
           <VapiVoiceCall
             onReview={(lines) => {
               const draft = callBookingDraft(lines, doctorsQuery.data ?? []);
-              if (draft.date) setDate(draft.date);
+              setDate(draft.date ?? todayISODate());
               setSlot(draft.slot ?? "");
-              if (draft.doctor) setDoctorId(draft.doctor.id);
-              if (draft.notes) setNotes(draft.notes);
+              setDoctorId(draft.doctor?.id ?? "any");
+              setNotes(draft.notes ?? "");
               document
                 .getElementById("appointment-details")
                 ?.scrollIntoView({ behavior: "smooth" });
