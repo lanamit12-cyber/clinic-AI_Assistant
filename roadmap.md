@@ -58,5 +58,8 @@
 - [x] Build admin dashboard for doctors, clinic hours, and receptionist approvals; demo account granted admin, live creation/save/approval verified, test data cleaned up
 
 - [x] Prepare tomorrow’s demo: verified admin management, patient booking, clinic/doctor visibility, and Vapi call start/end with no runtime errors; external-service blockers reported
-- [ ] Automatic bookings through Vapi live calls; requires secure booking-tool integration, separate from verified chat/form booking
-- [ ] Publish latest admin dashboard; awaiting explicit publish request
+- [x] Vapi final patient speech can populate a reviewable date/time/doctor draft; separate authenticated confirmation saves it, with correction and false-receipt tests passing
+- [ ] Verify spoken Vapi conversation and transcript handoff on real phones; automated call start/end passed, audible speech not verified
+- [x] Requested publication of latest admin dashboard and Vapi review-to-confirm integration at clinic-buddy-aide.lovable.app; deployment completion not verified
+- [x] Tested signed-in patient booking with recorded note, portal receipt, reception private audio loading, and Dr Damle booking visibility; seven staff pages loaded without alerts/runtime errors, test booking cancelled
+- [ ] Verify fresh password entry, email verification/registration, attendance changes, and reception-only Excel download end to end; managed sessions and doctor-role account did not exercise these paths
