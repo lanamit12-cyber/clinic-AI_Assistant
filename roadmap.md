@@ -59,4 +59,5 @@
 
 - [x] Prepare tomorrow’s demo: verified admin management, patient booking, clinic/doctor visibility, and Vapi call start/end with no runtime errors; external-service blockers reported
 - [ ] Automatic bookings through Vapi live calls; requires secure booking-tool integration, separate from verified chat/form booking
-- [ ] Publish latest admin dashboard; awaiting explicit publish request
+- [ ] Publish latest admin dashboard and Vapi integration; explicitly requested
+- [ ] Test production readiness from login through voice conversation, confirmed saved booking, patient portal, reception, and Dr Damle’s clinic views; distinguish real-device/service limitations
