@@ -9,10 +9,12 @@ export function callBookingDraft(
   now = new Date(),
 ) {
   return bookingConversation(
-    lines.filter((line) => line.role === "user").map((line) => ({
-      role: "user" as const,
-      content: line.text,
-    })),
+    lines
+      .filter((line) => line.role === "user")
+      .map((line) => ({
+        role: "user" as const,
+        content: line.text,
+      })),
     doctors,
     now,
   );

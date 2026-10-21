@@ -89,9 +89,7 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-sm text-muted-foreground">
-          GlowCare’s voice appointment consultation
-        </p>
+        <p className="text-sm text-muted-foreground">GlowCare’s voice appointment consultation</p>
         <div className="flex flex-wrap items-center gap-2">
           {status === "idle" ? (
             <Button onClick={start}>
@@ -146,14 +144,19 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
           </div>
         )}
         {lines.some((line) => line.role === "user") && (
-          <Button variant="outline" onClick={() => {
-            vapiRef.current?.stop();
-            onReview(lines);
-          }}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              vapiRef.current?.stop();
+              onReview(lines);
+            }}
+          >
             Review appointment details
           </Button>
         )}
-        <p className="text-sm text-muted-foreground">Appointment not saved until you confirm below.</p>
+        <p className="text-sm text-muted-foreground">
+          Appointment not saved until you confirm below.
+        </p>
       </CardContent>
     </Card>
   );

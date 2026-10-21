@@ -198,15 +198,21 @@ function BookPage() {
       </div>
 
       <div className="mx-auto mt-10 max-w-3xl space-y-8">
-        {accountQuery.data?.isPatient && <VapiVoiceCall onReview={(lines) => {
-          const draft = callBookingDraft(lines, doctorsQuery.data ?? []);
-          if (draft.date) setDate(draft.date);
-          setSlot(draft.slot ?? "");
-          if (draft.doctor) setDoctorId(draft.doctor.id);
-          if (draft.notes) setNotes(draft.notes);
-          document.getElementById("appointment-details")?.scrollIntoView({ behavior: "smooth" });
-          toast.info("Review the date, doctor and time, then confirm your appointment.");
-        }} />}
+        {accountQuery.data?.isPatient && (
+          <VapiVoiceCall
+            onReview={(lines) => {
+              const draft = callBookingDraft(lines, doctorsQuery.data ?? []);
+              if (draft.date) setDate(draft.date);
+              setSlot(draft.slot ?? "");
+              if (draft.doctor) setDoctorId(draft.doctor.id);
+              if (draft.notes) setNotes(draft.notes);
+              document
+                .getElementById("appointment-details")
+                ?.scrollIntoView({ behavior: "smooth" });
+              toast.info("Review the date, doctor and time, then confirm your appointment.");
+            }}
+          />
+        )}
         {accountQuery.data?.isPatient && accountQuery.data.profile?.id && (
           <VoiceAssistant
             key={accountQuery.data.profile.id}
