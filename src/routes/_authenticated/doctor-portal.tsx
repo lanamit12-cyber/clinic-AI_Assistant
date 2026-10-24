@@ -1,10 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { CalendarDays, History, Search, ShieldCheck, Users, ArrowRight } from "lucide-react";
+import { CalendarDays, History, Search, ShieldCheck, Users, ArrowRight, Download } from "lucide-react";
 import { getDoctorPortal } from "@/lib/doctor.functions";
+import { updateAppointmentStatus } from "@/lib/clinic.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/doctor-portal")({
   head: () => ({ meta: [
