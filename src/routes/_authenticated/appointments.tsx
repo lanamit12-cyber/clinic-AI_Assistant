@@ -49,24 +49,28 @@ function AppointmentsPage() {
   const { data: doctors } = useSuspenseQuery({ queryKey: ["doctors"], queryFn: () => getDoctors() });
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState<"all" | "scheduled" | "completed" | "cancelled">("all");
+  const [doctorFilter, setDoctorFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
   const { data: access } = useSuspenseQuery({ queryKey: ["my-access"], queryFn: () => getMyAccess() });
-  const isDoctor = access.roles.includes("doctor");
+  const canManageClinic = access.roles.some((role) => ["admin", "staff", "receptionist"].includes(role));
 
   const visible = useMemo(() => {
     return (appointments as any[]).filter((a) => {
       const matchStatus = filter === "all" || a.status === filter;
+      const matchDoctor = doctorFilter === "all" || a.doctors?.full_name === doctorFilter;
       const term = search.trim().toLowerCase();
       const matchSearch =
         !term ||
         (a.patients?.full_name ?? "").toLowerCase().includes(term) ||
         (a.doctors?.full_name ?? "").toLowerCase().includes(term);
-      return matchStatus && matchSearch;
+      return matchStatus && matchDoctor && matchSearch;
     });
-  }, [appointments, filter, search]);
+  }, [appointments, filter, doctorFilter, search]);
 
-  const attendedCount = (appointments as any[]).filter((a) => a.status === "completed").length;
+  const attendedCount = visible.filter((a) => a.status === "completed").length;
+  const scheduledCount = visible.filter((a) => a.status === "scheduled").length;
+  const cancelledCount = visible.filter((a) => a.status === "cancelled").length;
 
   const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -126,10 +130,11 @@ function AppointmentsPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `clinic-appointments-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    const doctorSlug = doctorFilter === "all" ? "clinic" : doctorFilter.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    link.download = `${doctorSlug}-appointments-${new Date().toISOString().slice(0, 10)}.xlsx`;
     link.click();
     URL.revokeObjectURL(url);
-    toast.success("Excel file downloaded");
+    toast.success(doctorFilter === "all" ? "Excel file downloaded" : `Excel file downloaded for ${doctorFilter}`);
   };
 
   return (
@@ -138,14 +143,14 @@ function AppointmentsPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Appointments</h1>
           <p className="text-muted-foreground">
-            {appointments.length} total · {attendedCount} attended
+            {visible.length} shown · {scheduledCount} scheduled · {attendedCount} attended · {cancelledCount} cancelled
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {!isDoctor && <Button variant="outline" onClick={exportExcel}>
-            <Download className="mr-2 h-4 w-4" /> Export to Excel
+          {canManageClinic && <Button variant="outline" onClick={exportExcel}>
+            <Download className="mr-2 h-4 w-4" /> {doctorFilter === "all" ? "Export to Excel" : `Export ${doctorFilter}`}
           </Button>}
-          {!isDoctor && <Dialog open={open} onOpenChange={setOpen}>
+          {canManageClinic && <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button>
                 <Plus className="mr-2 h-4 w-4" /> New appointment
@@ -221,6 +226,19 @@ function AppointmentsPage() {
                 <SelectItem value="cancelled">Cancelled</SelectItem>
               </SelectContent>
             </Select>
+            {canManageClinic && (
+              <Select value={doctorFilter} onValueChange={setDoctorFilter}>
+                <SelectTrigger className="sm:w-56">
+                  <SelectValue placeholder="All doctors" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All doctors</SelectItem>
+                  {doctors.map((d: any) => (
+                    <SelectItem key={d.id} value={d.full_name}>{d.full_name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
         </CardHeader>
         <CardContent>

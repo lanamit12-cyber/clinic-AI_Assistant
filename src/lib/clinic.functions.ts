@@ -232,7 +232,8 @@ export const getAppointments = createServerFn({ method: "GET" }).middleware([req
     .from("appointments")
     .select("id, scheduled_at, status, notes, patients(full_name), doctors(full_name, specialty)")
     .order("scheduled_at", { ascending: false });
-  if (access.roles.includes("doctor")) {
+  const doctorOnly = access.roles.includes("doctor") && !access.roles.some((role) => ["admin", "staff", "receptionist"].includes(role));
+  if (doctorOnly) {
     if (!access.doctorId) throw new Error("This doctor account is not linked to a doctor record.");
     query = query.eq("doctor_id", access.doctorId);
   }
@@ -281,7 +282,8 @@ export const updateAppointmentStatus = createServerFn({ method: "POST" })
       .from("appointments")
       .update({ status: data.status })
       .eq("id", data.id);
-    if (access.roles.includes("doctor")) {
+    const doctorOnly = access.roles.includes("doctor") && !access.roles.some((role) => ["admin", "staff", "receptionist"].includes(role));
+    if (doctorOnly) {
       if (!access.doctorId) throw new Error("This doctor account is not linked to a doctor record.");
       query = query.eq("doctor_id", access.doctorId);
     }

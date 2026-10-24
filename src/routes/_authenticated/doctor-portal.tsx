@@ -1,10 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { CalendarDays, History, Search, ShieldCheck, Users, ArrowRight } from "lucide-react";
+import { CalendarDays, History, Search, ShieldCheck, Users, ArrowRight, Download } from "lucide-react";
 import { getDoctorPortal } from "@/lib/doctor.functions";
+import { updateAppointmentStatus } from "@/lib/clinic.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/doctor-portal")({
   head: () => ({ meta: [
@@ -24,6 +27,47 @@ function DoctorPortal() {
   const query = useQuery({ queryKey: ["doctor-portal"], queryFn: () => getDoctorPortal(), refetchInterval: 15_000 });
   const [tab, setTab] = useState<"upcoming" | "history" | "patients">("upcoming");
   const [search, setSearch] = useState("");
+  const [pendingId, setPendingId] = useState<string | null>(null);
+
+  const toggleAttended = async (visit: { id: string; patients?: { full_name?: string } | null }, attended: boolean) => {
+    setPendingId(visit.id);
+    try {
+      await updateAppointmentStatus({ data: { id: visit.id, status: attended ? "completed" : "scheduled" } });
+      await query.refetch();
+      toast.success(attended ? `${visit.patients?.full_name ?? "Patient"} marked attended` : "Marked as not attended");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not update attendance");
+    } finally {
+      setPendingId(null);
+    }
+  };
+
+  const exportSchedule = async (doctorName: string, rows: Array<{ scheduled_at: string; status: string; notes: string | null; patients?: { full_name?: string; phone?: string | null } | null }>) => {
+    const { default: ExcelJS } = await import("exceljs");
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet("My appointments");
+    const data = rows.map((visit) => ({
+      Patient: visit.patients?.full_name ?? "",
+      Phone: visit.patients?.phone ?? "",
+      "Date & time": new Date(visit.scheduled_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+      Status: visit.status,
+      Attended: visit.status === "completed" ? "Yes" : "No",
+      Notes: visit.notes ?? "",
+    }));
+    const widths = [24, 16, 22, 12, 10, 40];
+    sheet.columns = Object.keys(data[0] ?? { Patient: "", Phone: "", "Date & time": "", Status: "", Attended: "", Notes: "" })
+      .map((header, index) => ({ header, key: header, width: widths[index] ?? 20 }));
+    data.forEach((row) => sheet.addRow(row));
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${doctorName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-schedule-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast.success("Excel file downloaded");
+  };
   if (query.isPending) return <div className="container mx-auto px-4 py-12 text-muted-foreground">Loading your doctor portal…</div>;
   if (query.isError || !query.data) return <div className="container mx-auto px-4 py-12"><h1 className="text-xl font-semibold">Doctor portal unavailable</h1><p className="mt-2 text-muted-foreground">{query.error?.message ?? "Please sign in with your linked doctor account."}</p><Button asChild className="mt-4"><Link to="/auth/doctor">Doctor sign in</Link></Button></div>;
   const { doctor, appointments } = query.data;
@@ -46,10 +90,13 @@ function DoctorPortal() {
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Doctor portal views">
         {(["upcoming", "history", "patients"] as const).map((view) => <Button key={view} role="tab" aria-selected={tab === view} variant={tab === view ? "default" : "outline"} onClick={() => setTab(view)}>{view === "upcoming" ? "Upcoming appointments" : view === "history" ? "Visit history" : "My patients"}</Button>)}
       </div>
-      <div className="relative sm:w-64"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label="Search my patients" placeholder="Search patients" className="pl-9" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative sm:w-64"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label="Search my patients" placeholder="Search patients" className="pl-9" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
+        <Button variant="outline" onClick={() => exportSchedule(doctor.full_name, appointments)}><Download className="mr-2 h-4 w-4" /> Download my schedule</Button>
+      </div>
     </div>
     <section aria-label={tab === "patients" ? "Assigned patients" : "Doctor appointments"} className="divide-y divide-border border-y border-border">
-      {tab === "patients" ? filteredPatients.map((patient) => <div key={patient.id} className="flex flex-wrap items-center justify-between gap-3 py-5"><div className="min-w-0"><p className="font-semibold">{patient.full_name}</p><p className="break-words text-sm text-muted-foreground">{patient.phone || patient.email || "No contact details recorded"}</p><p className="mt-1 text-xs text-muted-foreground">{appointments.filter((visit) => visit.patient_id === patient.id).length} appointments</p></div><Button asChild variant="outline" size="sm"><Link to="/patients/$id" params={{ id: patient.id }}>Patient record <ArrowRight className="ml-2 h-4 w-4" /></Link></Button></div>) : visits.map((visit) => <article key={visit.id} className="flex flex-wrap items-start justify-between gap-3 py-5"><div className="min-w-0"><Link to="/patients/$id" params={{ id: visit.patient_id }} className="font-semibold text-primary hover:underline">{visit.patients?.full_name ?? "Patient"}</Link><p className="mt-1 text-sm text-muted-foreground">{dateTime(visit.scheduled_at)}</p>{visit.notes && <p className="mt-2 break-words text-sm">{visit.notes}</p>}</div><span className={`text-sm capitalize ${visit.status === "cancelled" ? "text-destructive" : "text-muted-foreground"}`}>{visit.status === "completed" ? "Attended" : visit.status}</span></article>)}
+      {tab === "patients" ? filteredPatients.map((patient) => <div key={patient.id} className="flex flex-wrap items-center justify-between gap-3 py-5"><div className="min-w-0"><p className="font-semibold">{patient.full_name}</p><p className="break-words text-sm text-muted-foreground">{patient.phone || patient.email || "No contact details recorded"}</p><p className="mt-1 text-xs text-muted-foreground">{appointments.filter((visit) => visit.patient_id === patient.id).length} appointments</p></div><Button asChild variant="outline" size="sm"><Link to="/patients/$id" params={{ id: patient.id }}>Patient record <ArrowRight className="ml-2 h-4 w-4" /></Link></Button></div>) : visits.map((visit) => <article key={visit.id} className="flex flex-wrap items-start justify-between gap-3 py-5"><div className="flex min-w-0 items-start gap-3">{visit.status !== "cancelled" && <Checkbox checked={visit.status === "completed"} disabled={pendingId === visit.id} onCheckedChange={(value) => toggleAttended(visit, value === true)} aria-label={`Mark ${visit.patients?.full_name ?? "patient"} attended`} className="mt-1" />}<div className="min-w-0"><Link to="/patients/$id" params={{ id: visit.patient_id }} className={`font-semibold text-primary hover:underline ${visit.status === "completed" ? "line-through" : ""}`}>{visit.patients?.full_name ?? "Patient"}</Link><p className="mt-1 text-sm text-muted-foreground">{dateTime(visit.scheduled_at)}</p>{visit.notes && <p className="mt-2 break-words text-sm">{visit.notes}</p>}</div></div><span className={`text-sm capitalize ${visit.status === "cancelled" ? "text-destructive" : "text-muted-foreground"}`}>{visit.status === "completed" ? "Attended" : visit.status}</span></article>)}
       {(tab === "patients" ? filteredPatients.length : visits.length) === 0 && <p className="py-10 text-center text-muted-foreground">{search ? "No matching patients." : tab === "upcoming" ? "No upcoming appointments." : tab === "patients" ? "No assigned patients yet." : "No visit history yet."}</p>}
     </section>
   </div>;
