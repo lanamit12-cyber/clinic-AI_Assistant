@@ -49,6 +49,7 @@ function AppointmentsPage() {
   const { data: doctors } = useSuspenseQuery({ queryKey: ["doctors"], queryFn: () => getDoctors() });
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState<"all" | "scheduled" | "completed" | "cancelled">("all");
+  const [doctorFilter, setDoctorFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
   const { data: access } = useSuspenseQuery({ queryKey: ["my-access"], queryFn: () => getMyAccess() });
@@ -57,16 +58,19 @@ function AppointmentsPage() {
   const visible = useMemo(() => {
     return (appointments as any[]).filter((a) => {
       const matchStatus = filter === "all" || a.status === filter;
+      const matchDoctor = doctorFilter === "all" || a.doctors?.full_name === doctorFilter;
       const term = search.trim().toLowerCase();
       const matchSearch =
         !term ||
         (a.patients?.full_name ?? "").toLowerCase().includes(term) ||
         (a.doctors?.full_name ?? "").toLowerCase().includes(term);
-      return matchStatus && matchSearch;
+      return matchStatus && matchDoctor && matchSearch;
     });
-  }, [appointments, filter, search]);
+  }, [appointments, filter, doctorFilter, search]);
 
-  const attendedCount = (appointments as any[]).filter((a) => a.status === "completed").length;
+  const attendedCount = visible.filter((a) => a.status === "completed").length;
+  const scheduledCount = visible.filter((a) => a.status === "scheduled").length;
+  const cancelledCount = visible.filter((a) => a.status === "cancelled").length;
 
   const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
