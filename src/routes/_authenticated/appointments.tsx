@@ -148,7 +148,7 @@ function AppointmentsPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           {!isDoctor && <Button variant="outline" onClick={exportExcel}>
-            <Download className="mr-2 h-4 w-4" /> Export to Excel
+            <Download className="mr-2 h-4 w-4" /> {doctorFilter === "all" ? "Export to Excel" : `Export ${doctorFilter}`}
           </Button>}
           {!isDoctor && <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
@@ -226,6 +226,19 @@ function AppointmentsPage() {
                 <SelectItem value="cancelled">Cancelled</SelectItem>
               </SelectContent>
             </Select>
+            {!isDoctor && (
+              <Select value={doctorFilter} onValueChange={setDoctorFilter}>
+                <SelectTrigger className="sm:w-56">
+                  <SelectValue placeholder="All doctors" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All doctors</SelectItem>
+                  {doctors.map((d: any) => (
+                    <SelectItem key={d.id} value={d.full_name}>{d.full_name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
         </CardHeader>
         <CardContent>
