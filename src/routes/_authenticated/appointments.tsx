@@ -130,10 +130,11 @@ function AppointmentsPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `clinic-appointments-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    const doctorSlug = doctorFilter === "all" ? "clinic" : doctorFilter.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    link.download = `${doctorSlug}-appointments-${new Date().toISOString().slice(0, 10)}.xlsx`;
     link.click();
     URL.revokeObjectURL(url);
-    toast.success("Excel file downloaded");
+    toast.success(doctorFilter === "all" ? "Excel file downloaded" : `Excel file downloaded for ${doctorFilter}`);
   };
 
   return (
@@ -142,7 +143,7 @@ function AppointmentsPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Appointments</h1>
           <p className="text-muted-foreground">
-            {appointments.length} total · {attendedCount} attended
+            {visible.length} shown · {scheduledCount} scheduled · {attendedCount} attended · {cancelledCount} cancelled
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
