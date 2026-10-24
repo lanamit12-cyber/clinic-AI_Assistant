@@ -6,6 +6,7 @@ import { getMyAccess } from "@/lib/clinic.functions";
 import { canOpenStaffPath, landingPath } from "@/lib/access";
 
 export const Route = createFileRoute("/_authenticated")({
+  ssr: false,
   component: AuthenticatedLayout,
 });
 
