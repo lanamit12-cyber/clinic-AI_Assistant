@@ -53,7 +53,7 @@ function AppointmentsPage() {
   const [search, setSearch] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
   const { data: access } = useSuspenseQuery({ queryKey: ["my-access"], queryFn: () => getMyAccess() });
-  const isDoctor = access.roles.includes("doctor");
+  const canManageClinic = access.roles.some((role) => ["admin", "staff", "receptionist"].includes(role));
 
   const visible = useMemo(() => {
     return (appointments as any[]).filter((a) => {
@@ -147,10 +147,10 @@ function AppointmentsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {!isDoctor && <Button variant="outline" onClick={exportExcel}>
+          {canManageClinic && <Button variant="outline" onClick={exportExcel}>
             <Download className="mr-2 h-4 w-4" /> {doctorFilter === "all" ? "Export to Excel" : `Export ${doctorFilter}`}
           </Button>}
-          {!isDoctor && <Dialog open={open} onOpenChange={setOpen}>
+          {canManageClinic && <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button>
                 <Plus className="mr-2 h-4 w-4" /> New appointment
@@ -226,7 +226,7 @@ function AppointmentsPage() {
                 <SelectItem value="cancelled">Cancelled</SelectItem>
               </SelectContent>
             </Select>
-            {!isDoctor && (
+            {canManageClinic && (
               <Select value={doctorFilter} onValueChange={setDoctorFilter}>
                 <SelectTrigger className="sm:w-56">
                   <SelectValue placeholder="All doctors" />
