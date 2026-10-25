@@ -64,3 +64,5 @@
 - [x] Tested signed-in patient booking with recorded note, portal receipt, reception private audio loading, and Dr Damle booking visibility; seven staff pages loaded without alerts/runtime errors, test booking cancelled
 - [x] Verify attendance changes, per-doctor Excel export, and phone-size reception appointments view end to end
 - [ ] Verify fresh password entry, email verification/registration, and audible speech on real devices; needs real-device checks
+- [ ] Fix "Error while creating account" during signup; reproduce and verify a new account can be created
+- [ ] Connect WhatsApp Business so the bot sends/receives live messages (connection card pending user action)
