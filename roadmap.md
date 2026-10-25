@@ -11,7 +11,7 @@
 - [x] Make the patient companion open directly into the signed-in portal, with Siya booking and the same live records
 - [x] Keep the QR entry and phone installation without caching private appointment pages
 - [x] Refresh the clinic page for skincare and rename the patient booking entry Voice Chat Bot
-- [ ] Publish the refreshed GlowCare app
+- [x] Publish the refreshed GlowCare app
 - [x] Link Dr Damle’s verified demo login to her doctor profile; shared demo receptionist and patient access retained
 - [x] Repair Siya voice-chat booking so repeated slot requests stop and confirmed slots create appointments; verified a real booking in portal and dashboard
 - [x] Replace AI-assisted booking with a credit-free date, doctor, time, and voice-reason form
@@ -38,7 +38,7 @@
 - [x] Staff WhatsApp inbox with incoming chats, unread counts, manual replies, and Siya handoff
 - [x] Full signed-in patient booking test against live GlowCare records
 - [ ] Resolve Twilio 8001 authentication error and verify messaging credentials
-- [ ] Deploy the current working project; resume Twilio integration afterward
+- [x] Deploy the current working project; resume Twilio integration afterward
 - [x] Sync the completed GlowCare code to the connected Clinic Buddy GitHub repository
 - [ ] Audit all pending work, complete buildable items, verify the full app, then publish
 - [x] Add a separate installable patient portal entry with a scannable QR code
@@ -62,4 +62,5 @@
 - [ ] Verify spoken Vapi conversation and transcript handoff on real phones; automated call start/end passed, audible speech not verified
 - [x] Requested publication of latest admin dashboard and Vapi review-to-confirm integration at clinic-buddy-aide.lovable.app; deployment completion not verified
 - [x] Tested signed-in patient booking with recorded note, portal receipt, reception private audio loading, and Dr Damle booking visibility; seven staff pages loaded without alerts/runtime errors, test booking cancelled
-- [ ] Verify fresh password entry, email verification/registration, attendance changes, and reception-only Excel download end to end; managed sessions and doctor-role account did not exercise these paths
+- [x] Verify attendance changes, per-doctor Excel export, and phone-size reception appointments view end to end
+- [ ] Verify fresh password entry, email verification/registration, and audible speech on real devices; needs real-device checks

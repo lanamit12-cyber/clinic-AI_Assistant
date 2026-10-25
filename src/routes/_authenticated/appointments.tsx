@@ -113,7 +113,7 @@ function AppointmentsPage() {
       Patient: a.patients?.full_name ?? "",
       Doctor: a.doctors?.full_name ?? "",
       Specialty: a.doctors?.specialty ?? "",
-      "Date & time": new Date(a.scheduled_at).toLocaleString(),
+      "Date & time": new Date(a.scheduled_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", hour12: true }),
       Status: a.status,
       Attended: a.status === "completed" ? "Yes" : "No",
       Notes: a.notes ?? "",
@@ -277,7 +277,8 @@ function AppointmentsPage() {
                     </div>
                     <div className="flex items-center gap-3 text-sm pl-8 sm:pl-0">
                       <span className={`text-muted-foreground ${attended ? "line-through" : ""}`}>
-                        {new Date(appt.scheduled_at).toLocaleString()}
+                        {new Date(appt.scheduled_at).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}
+                        {" · "}{new Date(appt.scheduled_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}
                       </span>
                       <StatusBadge status={appt.status} />
                     </div>
