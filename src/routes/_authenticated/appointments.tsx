@@ -113,7 +113,7 @@ function AppointmentsPage() {
       Patient: a.patients?.full_name ?? "",
       Doctor: a.doctors?.full_name ?? "",
       Specialty: a.doctors?.specialty ?? "",
-      "Date & time": new Date(a.scheduled_at).toLocaleString(),
+      "Date & time": new Date(a.scheduled_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", hour12: true }),
       Status: a.status,
       Attended: a.status === "completed" ? "Yes" : "No",
       Notes: a.notes ?? "",
