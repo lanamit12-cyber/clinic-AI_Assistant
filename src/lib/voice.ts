@@ -6,6 +6,8 @@
  * returning it from `getVoiceEngine()` — no UI changes required.
  */
 
+import { selectSpeakerVoice } from "./voice-selection";
+
 export type VoiceEngine = {
   id: string;
   /** Speak text out loud in the given BCP-47 locale. Resolves when finished. */
@@ -16,62 +18,66 @@ export type VoiceEngine = {
 
 /* ---------------------------------- speak --------------------------------- */
 
-function pickFemaleVoice(locale: string): SpeechSynthesisVoice | undefined {
-  const voices = window.speechSynthesis.getVoices();
-  const lang = locale.split("-")[0] ?? "en";
-  const matches = voices.filter((v) => v.lang.replace("_", "-").startsWith(lang));
-  const femaleHint = /female|woman|zira|heera|swara|kalpana|google.*(female)?|samantha|aditi|raveena|neerja/i;
-  return (
-    matches.find((v) => femaleHint.test(v.name) && v.lang.replace("_", "-").toLowerCase() === locale.toLowerCase()) ??
-    matches.find((v) => v.lang.replace("_", "-").toLowerCase() === locale.toLowerCase()) ??
-    matches.find((v) => femaleHint.test(v.name)) ??
-    matches[0] ??
-    voices.find((v) => femaleHint.test(v.name))
-  );
-}
-
 /** Voice list loads asynchronously in most browsers. */
 async function voicesReady(): Promise<void> {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   if (window.speechSynthesis.getVoices().length > 0) return;
   await new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, 1200);
-    window.speechSynthesis.addEventListener(
-      "voiceschanged",
-      () => {
-        clearTimeout(timer);
-        resolve();
-      },
-      { once: true },
-    );
+    const finish = () => {
+      clearTimeout(timer);
+      window.speechSynthesis.removeEventListener("voiceschanged", finish);
+      resolve();
+    };
+    const timer = setTimeout(finish, 1200);
+    window.speechSynthesis.addEventListener("voiceschanged", finish);
   });
 }
+
+let finishSpeaking: (() => void) | undefined;
 
 const browserEngine: VoiceEngine = {
   id: "browser",
   async speak(text, locale, voiceURI) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) throw new Error("Speaker voice is unavailable on this device.");
-    await voicesReady();
+    browserEngine.stopSpeaking();
+    if (!window.speechSynthesis.getVoices().length) await voicesReady();
     if (window.speechSynthesis.getVoices().length === 0) {
       throw new Error("No speaker voice is available in this browser. Enable a device speech voice or use another browser.");
     }
-    window.speechSynthesis.cancel();
     await new Promise<void>((resolve, reject) => {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = locale;
-      const voice = window.speechSynthesis.getVoices().find((item) => item.voiceURI === voiceURI) ?? pickFemaleVoice(locale);
+      const voice = selectSpeakerVoice(window.speechSynthesis.getVoices(), locale, voiceURI);
       if (voice) utterance.voice = voice;
-      utterance.pitch = 1.1; // slightly higher = warmer, more feminine timbre
+      utterance.pitch = 1;
       utterance.rate = 0.98;
-      utterance.onend = () => resolve();
-      utterance.onerror = (event) => {
-        if (event.error === "interrupted" || event.error === "canceled") resolve();
-        else reject(new Error("Speaker playback was blocked. Tap Preview speaker voice to enable audio."));
+      let settled = false;
+      const finish = (error?: Error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(startTimer);
+        if (finishSpeaking === cancel) finishSpeaking = undefined;
+        if (error) reject(error); else resolve();
       };
+      const cancel = () => finish();
+      finishSpeaking = cancel;
+      const startTimer = setTimeout(() => {
+        finish(new Error("Speaker playback didn't start. Tap Play reply to try again, or check your phone's sound settings."));
+        window.speechSynthesis.cancel();
+      }, 8000);
+      utterance.onstart = () => clearTimeout(startTimer);
+      utterance.onend = () => finish();
+      utterance.onerror = (event) => {
+        if (event.error === "interrupted" || event.error === "canceled") finish();
+        else finish(new Error("Speaker playback was blocked. Tap Play reply to enable audio."));
+      };
+      window.speechSynthesis.resume();
       window.speechSynthesis.speak(utterance);
     });
   },
   stopSpeaking() {
+    finishSpeaking?.();
+    finishSpeaking = undefined;
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }

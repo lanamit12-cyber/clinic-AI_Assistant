@@ -126,6 +126,7 @@ export function VoiceAssistant({
 
   async function say(text: string, force = false, nextLocale = locale) {
     if (!speakingOn && !force) return;
+    setMicError(null);
     const version = ++speakingVersion.current;
     setSpeaking(true);
     try {
@@ -164,6 +165,8 @@ export function VoiceAssistant({
     onError: (error) => {
       busyRef.current = false;
       if (!mounted.current) return;
+      const reply = error instanceof Error ? error.message : "Sorry, I couldn't reach the clinic system. Please use the form.";
+      void say(reply);
       setMessages((prev) => [
         ...prev,
         {
@@ -190,6 +193,9 @@ export function VoiceAssistant({
   function send(text: string) {
     const clean = text.trim();
     if (!clean || busyRef.current || !mounted.current) return;
+    speakingVersion.current += 1;
+    setSpeaking(false);
+    getVoiceEngine().stopSpeaking();
     busyRef.current = true;
     const next: ChatMessage[] = [...messages, { role: "user", content: clean }];
     setMessages(next);
@@ -315,7 +321,12 @@ export function VoiceAssistant({
                   <Message key={i} from={m.role} className="max-w-[90%]">
                     <MessageContent className="break-words group-[.is-user]:bg-primary group-[.is-user]:text-primary-foreground">
                       {m.role === "assistant" ? (
-                        <MessageResponse>{m.content}</MessageResponse>
+                        <>
+                          <MessageResponse>{m.content}</MessageResponse>
+                          <Button type="button" variant="ghost" size="icon" aria-label="Play reply" title="Play reply" disabled={listening || preparing || transcribing} onClick={() => void say(m.content, true)}>
+                            <Volume2 className="h-4 w-4" />
+                          </Button>
+                        </>
                       ) : (
                         m.content
                       )}
@@ -346,6 +357,14 @@ export function VoiceAssistant({
               <p role="alert" className="text-xs text-destructive">
                 {micError}
               </p>
+            )}
+
+            {speaking && (
+              <Button type="button" variant="outline" size="sm" onClick={() => {
+                speakingVersion.current += 1;
+                setSpeaking(false);
+                getVoiceEngine().stopSpeaking();
+              }}><VolumeX className="mr-2 h-4 w-4" />Stop speaking</Button>
             )}
 
             {pendingBooking && (

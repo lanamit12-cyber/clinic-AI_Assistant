@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Complete Siya spoken-response reliability and replay controls; signed-in chat confirmation saved a Dr Damle appointment in the patient portal, test visit cancelled; audible real-phone playback remains unverified
+
 - [x] Save recorded booking voice notes privately and verify playback in patient portal and reception dashboard; verification visit cancelled
 
 - [x] Add visible skincare clinic login and secure receptionist registration with clinic approval

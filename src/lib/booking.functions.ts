@@ -116,20 +116,6 @@ export const assistantChat = createServerFn({ method: "POST" })
     const { hoursSummary } = await import("./clinic-hours");
     const sessions = await readClinicHours();
 
-    const apiKey = process.env["LOVABLE_API_KEY"];
-    if (!apiKey) {
-      return {
-        reply: "The booking assistant isn't available right now. Please use the form to book.",
-      };
-    }
-
-    const gateway = createOpenAI({
-      baseURL: "https://ai.gateway.lovable.dev/v1",
-      apiKey,
-      headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
-      fetch: createGatewayRunFetch(),
-    });
-
     const languageName =
       data.language === "hi"
         ? "Hindi (Devanagari script)"
@@ -223,6 +209,20 @@ export const assistantChat = createServerFn({ method: "POST" })
       await record(reply);
       return { reply, booked: false, pendingBooking: { date, slot, doctor_id: doctor.id, notes } };
     }
+    // Only open-ended conversation needs AI; explicit bookings and confirmation do not.
+    const apiKey = process.env["LOVABLE_API_KEY"];
+    if (!apiKey) {
+      return {
+        reply: "The booking assistant isn't available right now. Please use the form to book.",
+        booked: false,
+      };
+    }
+    const gateway = createOpenAI({
+      baseURL: "https://ai.gateway.lovable.dev/v1",
+      apiKey,
+      headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
+      fetch: createGatewayRunFetch(),
+    });
     let proposal: {
       date: string;
       slot: string;
