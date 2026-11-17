@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Bot, CheckCheck, ExternalLink, MessageCircle, Search, Send, UserRound } from "lucide-react";
+import { ArrowLeft, Bot, CheckCheck, ExternalLink, MessageCircle, RefreshCw, Search, Send, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -68,10 +68,6 @@ function WhatsAppInboxPage() {
   const selected = conversations.find((item) => item.phone === selectedPhone) ?? null;
 
   useEffect(() => {
-    if (!selectedPhone && conversations[0]) setSelectedPhone(conversations[0].phone);
-  }, [conversations, selectedPhone]);
-
-  useEffect(() => {
     if (!selectedPhone) return;
     markWhatsAppConversationRead({ data: { phone: selectedPhone } })
       .then(() => queryClient.invalidateQueries({ queryKey: ["whatsapp-inbox"] }))
@@ -111,9 +107,12 @@ function WhatsAppInboxPage() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold text-foreground">WhatsApp inbox</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Patient questions and Siya booking conversations in one place.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Incoming WhatsApp booking messages</p>
         </div>
-        <Badge variant="secondary" className="gap-1.5"><MessageCircle className="h-3.5 w-3.5" />{conversations.length} conversations</Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant="secondary" className="gap-1.5"><MessageCircle className="h-3.5 w-3.5" />{conversations.length} conversations</Badge>
+          <Button type="button" variant="outline" size="icon" aria-label="Refresh WhatsApp inbox" title="Refresh WhatsApp inbox" disabled={inboxQuery.isFetching} onClick={() => { void inboxQuery.refetch(); if (selectedPhone) void messagesQuery.refetch(); }}><RefreshCw className="h-4 w-4" /></Button>
+        </div>
       </div>
 
       <div className="grid min-h-[620px] overflow-hidden rounded-lg border border-border bg-card md:grid-cols-[320px_minmax(0,1fr)]">
@@ -121,24 +120,26 @@ function WhatsAppInboxPage() {
           <div className="border-b border-border p-3">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search conversations" className="pl-9" />
+              <Input aria-label="Search WhatsApp conversations" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search conversations" className="pl-9" />
             </div>
           </div>
           <ScrollArea className="h-[560px]">
             {inboxQuery.isLoading ? (
               <p className="p-5 text-sm text-muted-foreground">Loading conversations…</p>
+            ) : inboxQuery.isError ? (
+              <p role="alert" className="p-5 text-sm text-destructive">WhatsApp messages couldn't load. Please refresh the inbox.</p>
             ) : filtered.length === 0 ? (
               <div className="p-8 text-center">
                 <MessageCircle className="mx-auto h-8 w-8 text-muted-foreground" />
-                <p className="mt-3 text-sm font-medium">No patient messages yet</p>
-                <p className="mt-1 text-xs text-muted-foreground">Incoming WhatsApp messages will appear here.</p>
+                <p className="mt-3 text-sm font-medium">{search ? "No matching conversations" : "No WhatsApp messages received yet"}</p>
               </div>
             ) : filtered.map((item) => (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 key={item.phone}
                 onClick={() => setSelectedPhone(item.phone)}
-                className={`flex w-full gap-3 border-b border-border p-4 text-left transition-colors hover:bg-accent ${selectedPhone === item.phone ? "bg-accent" : "bg-card"}`}
+                className={`flex h-auto w-full justify-start gap-3 whitespace-normal rounded-none border-b border-border p-4 text-left transition-colors hover:bg-accent ${selectedPhone === item.phone ? "bg-accent" : "bg-card"}`}
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><UserRound className="h-5 w-5" /></span>
                 <span className="min-w-0 flex-1">
@@ -151,7 +152,7 @@ function WhatsAppInboxPage() {
                     {item.unreadCount > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{item.unreadCount}</span>}
                   </span>
                 </span>
-              </button>
+              </Button>
             ))}
           </ScrollArea>
         </aside>
@@ -161,7 +162,7 @@ function WhatsAppInboxPage() {
             <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-muted-foreground">Select a conversation to read patient messages.</div>
           ) : (
             <>
-              <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
                 <div className="flex min-w-0 items-center gap-3">
                   <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setSelectedPhone(null)} aria-label="Back to conversations"><ArrowLeft className="h-5 w-5" /></Button>
                   <div className="min-w-0">
@@ -179,6 +180,8 @@ function WhatsAppInboxPage() {
 
               <ScrollArea className="h-[450px] flex-1 bg-muted/30 p-4">
                 <div className="space-y-3 pr-4">
+                  {messagesQuery.isLoading && <p role="status" className="text-sm text-muted-foreground">Loading messages…</p>}
+                  {messagesQuery.isError && <p role="alert" className="text-sm text-destructive">This conversation couldn't load. Please refresh the inbox.</p>}
                   {(messagesQuery.data ?? []).map((message) => {
                     const inbound = message.direction === "inbound";
                     return (
@@ -199,6 +202,7 @@ function WhatsAppInboxPage() {
                 {!selected.manualMode && <p className="mb-2 text-xs text-muted-foreground">Siya is answering automatically. Sending a reply pauses Siya for this chat.</p>}
                 <div className="flex items-end gap-2">
                   <Textarea
+                    aria-label="WhatsApp reply"
                     value={reply}
                     onChange={(event) => setReply(event.target.value)}
                     onKeyDown={(event) => {

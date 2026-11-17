@@ -171,7 +171,7 @@ const navItems: Array<{ label: string; to: "/admin" | "/doctor-portal" | "/dashb
   { label: "Appointments", to: "/appointments", roles: ["admin", "staff", "doctor", "receptionist"] },
   { label: "Doctors", to: "/doctors", roles: ["admin"] },
   { label: "Reminders", to: "/reminders", roles: ["admin", "staff", "receptionist"] },
-  { label: "Inbox", to: "/inbox", roles: ["admin", "staff", "receptionist"] },
+  { label: "WhatsApp inbox", to: "/inbox", roles: ["admin", "staff", "receptionist"] },
   { label: "Exports", to: "/exports", roles: ["admin", "staff", "receptionist"] },
 ];
 
@@ -214,7 +214,7 @@ function Header() {
         </Link>
 
         {isAuthenticated && (
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden 2xl:flex items-center gap-1">
             {visibleNavItems.map((item) => (
               <Link
                 key={item.to}
@@ -246,7 +246,7 @@ function Header() {
 
           {isAuthenticated && (
             <Sheet>
-              <SheetTrigger asChild className="md:hidden">
+              <SheetTrigger asChild className="2xl:hidden">
                 <Button variant="ghost" size="icon" aria-label="Open menu">
                   <Menu className="h-5 w-5" />
                 </Button>

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Stethoscope, UserRoundCheck } from "lucide-react";
+import { MessageCircle, Stethoscope, UserRoundCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PatientPortalAccess } from "@/components/PatientPortalAccess";
 
@@ -24,6 +24,7 @@ function ClinicLogin() {
         <UserRoundCheck className="mb-3 h-6 w-6 text-primary" />
         <h2 className="mb-4 text-xl font-semibold">Reception</h2>
         <Button asChild><Link to="/auth/receptionist">Receptionist sign in</Link></Button>
+        <Button asChild variant="outline" className="mt-3"><Link to="/inbox"><MessageCircle className="mr-2 h-4 w-4" />WhatsApp inbox</Link></Button>
         <Button asChild variant="outline" className="mt-3"><Link to="/receptionist-signup">Create receptionist account</Link></Button>
       </section>
       <section className="border-y border-border py-6">

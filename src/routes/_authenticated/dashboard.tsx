@@ -91,6 +91,9 @@ function DashboardPage() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold tracking-tight text-foreground">{isDoctor ? "My daily list" : "Clinic dashboard"}</h1>
         <p className="text-muted-foreground">{isDoctor ? "Your patients and appointments for today." : "Appointments grouped by doctor for today."}</p>
+        {data.roles.some((role) => role === "admin" || role === "staff" || role === "receptionist") && (
+          <Button asChild variant="outline" className="mt-4"><Link to="/inbox"><MessageCircle className="mr-2 h-4 w-4" />WhatsApp inbox</Link></Button>
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-8">
