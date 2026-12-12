@@ -44,7 +44,7 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
         const { error: deliveryError } = await supabaseAdmin.from("whatsapp_webhook_events").insert({
           delivery_id: deliveryId,
           event,
-          payload: payload as Json,
+          payload: payload as NonNullable<Json>,
         });
         if (deliveryError?.code === "23505") {
           const { data: existingDelivery, error: existingError } = await supabaseAdmin

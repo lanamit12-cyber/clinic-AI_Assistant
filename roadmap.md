@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Send a real WhatsApp test to 9225320536 and verify the incoming booking in the clinic inbox and Dr Damle’s portal (blocked until WhatsApp Business is connected and a patient replies)
+
 - [x] Make the existing clinic WhatsApp inbox prominent at staff sign-in, dashboard, and navigation; signed-in phone access and refresh verified, actual incoming delivery awaits WhatsApp Business connection
 
 - [x] Complete Siya spoken-response reliability and replay controls; signed-in chat confirmation saved a Dr Damle appointment in the patient portal, test visit cancelled; audible real-phone playback remains unverified
