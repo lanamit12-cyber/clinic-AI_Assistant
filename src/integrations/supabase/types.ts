@@ -27,6 +27,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           appointment_id: string
           created_at?: string
@@ -73,6 +74,7 @@ export type Database = {
           updated_at: string
           voice_note_path: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           doctor_id: string
@@ -115,17 +117,18 @@ export type Database = {
       clinic_hours: {
         Row: {
           id: boolean
-          sessions: Json
+          sessions: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: boolean
-          sessions?: Json
+          sessions?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
           id?: boolean
-          sessions?: Json
+          sessions?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -141,6 +144,7 @@ export type Database = {
           specialty: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           created_at?: string
@@ -174,6 +178,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -212,6 +217,7 @@ export type Database = {
           patient_id: string
           sender: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -248,6 +254,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string
@@ -282,6 +289,7 @@ export type Database = {
           medication: string
           patient_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           doctor_id?: string | null
@@ -327,6 +335,7 @@ export type Database = {
           patient_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           doctor_id?: string | null
@@ -371,6 +380,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -403,6 +413,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -427,6 +438,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -453,15 +465,16 @@ export type Database = {
       }
       whatsapp_sessions: {
         Row: {
-          booking_data: Json
+          booking_data: NonNullable<Json>
           language: string
           manual_mode: boolean
           phone: string
           state: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          booking_data?: Json
+          booking_data?: NonNullable<Json>
           language?: string
           manual_mode?: boolean
           phone: string
@@ -469,7 +482,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          booking_data?: Json
+          booking_data?: NonNullable<Json>
           language?: string
           manual_mode?: boolean
           phone?: string
@@ -484,16 +497,17 @@ export type Database = {
           error: string | null
           event: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           processed_at: string | null
           received_at: string
         }
+        ComputedFields: never
         Insert: {
           delivery_id: string
           error?: string | null
           event: string
           id?: string
-          payload: Json
+          payload: NonNullable<Json>
           processed_at?: string | null
           received_at?: string
         }
@@ -502,7 +516,7 @@ export type Database = {
           error?: string | null
           event?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string | null
           received_at?: string
         }
@@ -513,7 +527,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      current_linked_doctor: { Args: never; Returns: string }
+      current_linked_doctor: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       doctor_has_patient: { Args: { patient: string }; Returns: boolean }
       has_role: {
         Args: {
@@ -523,7 +540,10 @@ export type Database = {
         Returns: boolean
       }
       is_clinic_staff: { Args: { _user_id: string }; Returns: boolean }
-      reception_record_access: { Args: never; Returns: boolean }
+      reception_record_access: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       review_receptionist_request: {
         Args: { approve: boolean; target_user: string }
         Returns: undefined
