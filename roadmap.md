@@ -1,10 +1,10 @@
 # Roadmap
 
-- [ ] Add temporary manual WhatsApp contact while Business connection is unavailable
-- [ ] Verify multilingual Siya, patient booking, reception dashboard, doctor portal, attendance and Excel export
-- [ ] Run final tests and security checks, publish and verify deployment
+- [x] Add temporary manual WhatsApp contact while Business connection is unavailable; link checked in phone booking and clinic inbox
+- [x] Verify multilingual Siya prompts, patient booking, reception dashboard, doctor portal, attendance and Excel export; real Vapi connection/mute/end passed; test booking cancelled and temporary staff roles removed
+- [ ] Run final tests and security checks, publish and verify deployment (21 tests and basic security checks passed; publication next)
 
-- [ ] Resolve WhatsApp “number already exists” connection error (needs confirmation of the number’s current WhatsApp setup)
+- [ ] Resolve WhatsApp “number already exists” connection error (number currently uses regular WhatsApp; user must complete Business setup)
 
 - [ ] Send a real WhatsApp test to 9225320536 and verify the incoming booking in the clinic inbox and Dr Damle’s portal (blocked until WhatsApp Business is connected and a patient replies)
 

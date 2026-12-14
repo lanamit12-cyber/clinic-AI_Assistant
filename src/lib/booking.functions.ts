@@ -122,6 +122,8 @@ export const assistantChat = createServerFn({ method: "POST" })
         : data.language === "mr"
           ? "Marathi (Devanagari script)"
           : "English";
+    const localReply = (english: string, hindi: string, marathi: string) =>
+      data.language === "hi" ? hindi : data.language === "mr" ? marathi : english;
 
     const lastMessage = data.messages.at(-1)?.content.trim() ?? "";
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -166,33 +168,33 @@ export const assistantChat = createServerFn({ method: "POST" })
     );
     if (seekingBooking) {
       const answer = !date
-        ? "What date would you like? Please say today, tomorrow, or a date like 2026-10-07."
+        ? localReply("What date would you like? Please say today, tomorrow, or YYYY-MM-DD.", "किस तारीख़ को आना चाहेंगे? आज, कल या YYYY-MM-DD में तारीख़ बताइए।", "कोणत्या तारखेला यायचे आहे? आज, उद्या किंवा YYYY-MM-DD मध्ये तारीख सांगा.")
         : !slot
-          ? "What time would you like? Please say a time such as 7:30 PM."
+          ? localReply("What time would you like? Please say a time such as 7:30 PM.", "किस समय आना चाहेंगे? जैसे शाम 7:30 बताइए।", "कोणत्या वेळी यायचे आहे? उदाहरणार्थ संध्याकाळी 7:30 सांगा.")
           : !doctor
-            ? `Which doctor would you like? ${doctors.map((item) => item.full_name).join(", ")}.`
+            ? `${localReply("Which doctor would you like?", "किस डॉक्टर से मिलना चाहेंगे?", "कोणत्या डॉक्टरांना भेटायचे आहे?")} ${doctors.map((item) => item.full_name).join(", ")}.`
             : !notes
-              ? "What is the reason for your visit?"
+              ? localReply("What is the reason for your visit?", "आने का कारण क्या है?", "भेटीचे कारण काय आहे?")
               : null;
       if (answer) {
         await record(answer);
         return { reply: answer, booked: false };
       }
       if (!date || !slot || !doctor || !notes)
-        return { reply: "Please provide your date, time, doctor and visit reason.", booked: false };
+        return { reply: localReply("Please provide your date, time, doctor and visit reason.", "तारीख़, समय, डॉक्टर और आने का कारण बताइए।", "तारीख, वेळ, डॉक्टर आणि भेटीचे कारण सांगा."), booked: false };
       const { slotAvailability } = await import("./booking.server");
       const { allSlots, formatSlot, slotToISO } = await import("./slots");
       if (
         !allSlots(sessions).includes(slot) ||
         new Date(slotToISO(date, slot)).getTime() <= Date.now()
       ) {
-        const reply = `That time is outside clinic hours or has passed. Clinic hours: ${hoursSummary(sessions)}.`;
+        const reply = `${localReply("That time is outside clinic hours or has passed. Clinic hours:", "यह समय क्लिनिक के समय से बाहर है या बीत चुका है। क्लिनिक का समय:", "ही वेळ क्लिनिकच्या वेळेबाहेर आहे किंवा निघून गेली आहे. क्लिनिकची वेळ:")} ${hoursSummary(sessions)}.`;
         await record(reply);
         return { reply, booked: false };
       }
       const available = await slotAvailability(date, doctor.id);
       if (!available.some((item) => item.slot === slot && item.available)) {
-        const reply = `That time is taken. Available times with ${doctor.full_name}: ${
+        const reply = `${localReply("That time is taken. Available times with", "यह समय उपलब्ध नहीं है। उपलब्ध समय, डॉक्टर", "ही वेळ उपलब्ध नाही. उपलब्ध वेळा, डॉक्टर")} ${doctor.full_name}: ${
           available
             .filter(
               (item) =>
@@ -200,12 +202,12 @@ export const assistantChat = createServerFn({ method: "POST" })
             )
             .slice(0, 8)
             .map((item) => item.label)
-            .join(", ") || "none on this date"
+            .join(", ") || localReply("none on this date", "इस तारीख़ पर कोई समय उपलब्ध नहीं", "या तारखेला वेळ उपलब्ध नाही")
         }.`;
         await record(reply);
         return { reply, booked: false };
       }
-      const reply = `${date}, ${formatSlot(slot)}, ${doctor.full_name}, for ${notes}. Say yes or tap Confirm appointment to save it.`;
+      const reply = `${date}, ${formatSlot(slot)}, ${doctor.full_name}, ${notes}. ${localReply("Say yes or tap Confirm appointment to save it.", "सेव करने के लिए हाँ कहें या Confirm appointment दबाएँ।", "जतन करण्यासाठी हो म्हणा किंवा Confirm appointment दाबा.")}`;
       await record(reply);
       return { reply, booked: false, pendingBooking: { date, slot, doctor_id: doctor.id, notes } };
     }
@@ -213,7 +215,7 @@ export const assistantChat = createServerFn({ method: "POST" })
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) {
       return {
-        reply: "The booking assistant isn't available right now. Please use the form to book.",
+        reply: localReply("The booking assistant isn't available right now. Please use the form to book.", "अभी सहायक उपलब्ध नहीं है। अपॉइंटमेंट के लिए फ़ॉर्म भरें।", "सध्या सहाय्यक उपलब्ध नाही. अपॉइंटमेंटसाठी फॉर्म भरा."),
         booked: false,
       };
     }
@@ -339,7 +341,7 @@ export const assistantChat = createServerFn({ method: "POST" })
           },
         };
       }
-      const answer = reply || "Sorry, could you say that again?";
+      const answer = reply || localReply("Sorry, could you say that again?", "कृपया फिर से बताइए।", "कृपया पुन्हा सांगा.");
       await record(answer);
       return { reply: answer, booked: false };
     } catch (error) {
@@ -364,21 +366,17 @@ export const assistantChat = createServerFn({ method: "POST" })
           : undefined;
       if (status === 402)
         return {
-          reply:
-            message ||
-            "Siya is temporarily unavailable because AI credits have run out. Please use the appointment form to book now.",
+          reply: localReply("Siya is temporarily unavailable because AI credits have run out. Please use the appointment form to book now.", "क्रेडिट समाप्त होने के कारण सिया अभी उपलब्ध नहीं है। अपॉइंटमेंट फ़ॉर्म से बुक करें।", "क्रेडिट संपल्यामुळे सिया सध्या उपलब्ध नाही. अपॉइंटमेंट फॉर्ममधून बुक करा."),
           booked: false,
         };
       if (status === 403)
         return {
-          reply:
-            message ||
-            "Siya is currently unavailable. Please use the appointment form to book now.",
+          reply: localReply("Siya is currently unavailable. Please use the appointment form to book now.", "सिया अभी उपलब्ध नहीं है। अपॉइंटमेंट फ़ॉर्म से बुक करें।", "सिया सध्या उपलब्ध नाही. अपॉइंटमेंट फॉर्ममधून बुक करा."),
           booked: false,
         };
-      console.error("assistantChat failed", failure);
+      console.error("assistantChat failed", failure, message);
       return {
-        reply: "Siya couldn't complete this request. Please use the appointment form to book now.",
+        reply: localReply("Siya couldn't complete this request. Please use the appointment form to book now.", "सिया यह अनुरोध पूरा नहीं कर सकी। अपॉइंटमेंट फ़ॉर्म से बुक करें।", "सिया ही विनंती पूर्ण करू शकली नाही. अपॉइंटमेंट फॉर्ममधून बुक करा."),
         booked: false,
       };
     }
