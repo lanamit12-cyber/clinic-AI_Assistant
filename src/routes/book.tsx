@@ -14,7 +14,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CalendarCheck, Sun, Moon, ArrowRight, Mic, MicOff, Trash2 } from "lucide-react";
+import { CalendarCheck, Sun, Moon, ArrowRight, Mic, MicOff, Trash2, MessageCircle } from "lucide-react";
+import { clinicWhatsAppLink } from "@/lib/whatsapp-contact";
 import { bookAppointment, getClinicDoctors, getSlotAvailability } from "@/lib/booking.functions";
 import { formatSlot, todayISODate } from "@/lib/slots";
 import { getClinicHours } from "@/lib/admin.functions";
@@ -195,6 +196,10 @@ function BookPage() {
       <div className="mx-auto max-w-2xl text-center">
         <h1 className="text-3xl font-bold text-foreground sm:text-4xl">Siya · Voice Chat Bot</h1>
         <p className="mt-3 text-muted-foreground">GlowCare Skin Clinic</p>
+        <Button asChild variant="outline" className="mt-4">
+          <a href={clinicWhatsAppLink()} target="_blank" rel="noopener noreferrer"><MessageCircle className="mr-2 h-4 w-4" />Message clinic on WhatsApp</a>
+        </Button>
+        <p className="mt-2 text-sm text-muted-foreground">WhatsApp contact is manual for now. Confirm your appointment below to save it in GlowCare.</p>
       </div>
 
       <div className="mx-auto mt-10 max-w-3xl space-y-8">

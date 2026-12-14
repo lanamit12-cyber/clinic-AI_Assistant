@@ -27,3 +27,4 @@
 - The Vapi live call loads its browser-public key through a patient-only server function and imports the SDK on click; this keeps the call off SSR and away from staff or signed-out views.
 - Vapi patient transcripts populate a reviewable booking draft; only the authenticated confirmation handler saves it, so assistant speech cannot create false booking receipts.
 - Clinic administration requires a server-verified admin role; saved public clinic hours drive slot generation, booking validation, and conversational answers without changing existing appointments.
+- Keep manual WhatsApp contact links separate from automated messaging and saved appointment receipts; opening a phone chat never proves inbox delivery or a booking.

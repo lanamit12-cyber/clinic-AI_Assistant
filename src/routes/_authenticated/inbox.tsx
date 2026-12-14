@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
+import { clinicWhatsAppLink } from "@/lib/whatsapp-contact";
 import {
   getWhatsAppInbox,
   getWhatsAppMessages,
@@ -115,6 +116,10 @@ function WhatsAppInboxPage() {
         </div>
       </div>
 
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-y border-border py-4">
+        <p className="max-w-xl text-sm text-muted-foreground">Temporary manual WhatsApp contact: +91 9225320536. Automatic incoming messages await the WhatsApp Business connection; phone chats do not appear here yet.</p>
+        <Button asChild variant="outline"><a href={clinicWhatsAppLink()} target="_blank" rel="noopener noreferrer"><MessageCircle className="mr-2 h-4 w-4" />Open WhatsApp contact</a></Button>
+      </div>
       <div className="grid min-h-[620px] overflow-hidden rounded-lg border border-border bg-card md:grid-cols-[320px_minmax(0,1fr)]">
         <aside className={`${selectedPhone ? "hidden md:flex" : "flex"} min-h-0 flex-col border-r border-border`}>
           <div className="border-b border-border p-3">
