@@ -2,7 +2,8 @@
 
 - [x] Add temporary manual WhatsApp contact while Business connection is unavailable; link checked in phone booking and clinic inbox
 - [x] Verify multilingual Siya prompts, patient booking, reception dashboard, doctor portal, attendance and Excel export; real Vapi connection/mute/end passed; test booking cancelled and temporary staff roles removed
-- [ ] Run final tests and security checks, publish and verify deployment (21 tests and basic security checks passed; publication next)
+- [x] Run final tests and basic security checks and request publication; 21 tests passed and published homepage returns HTTP 200
+- [ ] Confirm the latest deployment version and real-phone English/Hindi/Marathi audio; publish was scheduled, automated Vapi call controls passed, physical-device audio unavailable
 
 - [ ] Resolve WhatsApp “number already exists” connection error (number currently uses regular WhatsApp; user must complete Business setup)
 
