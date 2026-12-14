@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Resolve WhatsApp “number already exists” connection error (needs confirmation of the number’s current WhatsApp setup)
+
 - [ ] Send a real WhatsApp test to 9225320536 and verify the incoming booking in the clinic inbox and Dr Damle’s portal (blocked until WhatsApp Business is connected and a patient replies)
 
 - [x] Make the existing clinic WhatsApp inbox prominent at staff sign-in, dashboard, and navigation; signed-in phone access and refresh verified, actual incoming delivery awaits WhatsApp Business connection
