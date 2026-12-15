@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Recheck core demo on 15 December: 21 tests passed; fresh doctor/receptionist/admin password sign-ins passed using a temporary account; English/Hindi/Marathi booking prompts passed; confirmed Dr Damle booking appeared in the patient portal and reception, then in her doctor portal; attendance saved/restored; doctor Excel download and Vapi connect/mute/unmute/end passed; nine clinic screens had no runtime errors or phone overflow; published entry pages returned HTTP 200. Test appointment cancelled, reminders skipped, temporary clinic roles and doctor link removed.
+- [ ] Complete production-only checks: physical-phone audible conversation and Vapi transcript handoff, real email verification/signup, automatic WhatsApp/SMS delivery and doctor booking/cancellation emails. Blocked by physical-device/email access and unconnected messaging services; these are not part of the verified core demo.
+
 - [x] Add temporary manual WhatsApp contact while Business connection is unavailable; link checked in phone booking and clinic inbox
 - [x] Verify multilingual Siya prompts, patient booking, reception dashboard, doctor portal, attendance and Excel export; real Vapi connection/mute/end passed; test booking cancelled and temporary staff roles removed
 - [x] Run final tests and basic security checks and request publication; 21 tests passed and published homepage returns HTTP 200
@@ -53,7 +56,7 @@
 - [ ] Resolve Twilio 8001 authentication error and verify messaging credentials
 - [x] Deploy the current working project; resume Twilio integration afterward
 - [x] Sync the completed GlowCare code to the connected Clinic Buddy GitHub repository
-- [ ] Audit all pending work, complete buildable items, verify the full app, then publish
+- [x] Review remaining demo work and recheck the signed-in core workflow; outstanding production checks and external-service blockers are listed above, not presented as working features
 - [x] Add a separate installable patient portal entry with a scannable QR code
 - [x] Connect patient portal voice booking to the same live appointment records and staff dashboard
 - [x] Verify Siya's confirmed booking receipt and patient portal against the shared clinic appointment record
