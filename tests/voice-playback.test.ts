@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { getVoiceEngine } from "../src/lib/voice";
+import { enableDeviceSpeech, getVoiceEngine } from "../src/lib/voice";
 
 afterEach(() => {
   getVoiceEngine().stopSpeaking();
@@ -30,6 +30,11 @@ describe("Siya playback lifecycle", () => {
     } } });
     return spoken;
   }
+  test("unlocks delayed replies synchronously inside the patient's tap", () => {
+    const spoken = installSpeaker("finish");
+    enableDeviceSpeech();
+    expect(spoken).toEqual([{ text: " ", lang: "" }]);
+  });
   test("passes the reply to the speaker and completes playback", async () => {
     const spoken = installSpeaker("finish");
     await getVoiceEngine().speak("Your appointment is confirmed", "en-IN");

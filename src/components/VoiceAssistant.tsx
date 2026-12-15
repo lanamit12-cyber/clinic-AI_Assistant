@@ -162,7 +162,6 @@ export function VoiceAssistant({
   }
 
   function startConversation() {
-    enableDeviceSpeech();
     setSpeakingOn(true);
     conversationRef.current = true;
     setConversing(true);
@@ -214,7 +213,6 @@ export function VoiceAssistant({
 
   function chooseLanguage(code: LanguageCode) {
     if (busyRef.current || listening || transcribing || preparing) return;
-    enableDeviceSpeech();
     const lang = languageByCode(code);
     const nextLocale = code === "en"
       ? (VOICE_REGIONS.find((r) => r.code === region)?.locale ?? "en-IN")
@@ -229,13 +227,13 @@ export function VoiceAssistant({
     void say(reply, conversationRef.current, nextLocale);
   }
 
-  function send(text: string) {
+  function send(text: string, unlockAudio = false) {
     const clean = text.trim();
     if (!clean || busyRef.current || !mounted.current) return;
-    enableDeviceSpeech();
     speakingVersion.current += 1;
     setSpeaking(false);
     getVoiceEngine().stopSpeaking();
+    if (unlockAudio && speakingOn) enableDeviceSpeech();
     busyRef.current = true;
     const next: ChatMessage[] = [...messages, { role: "user", content: clean }];
     setMessages(next);
@@ -254,8 +252,9 @@ export function VoiceAssistant({
     speakingVersion.current += 1;
     setSpeaking(false);
     getVoiceEngine().stopSpeaking();
-    setPreparing(true);
     const automatic = conversationRef.current;
+    if (!automatic && speakingOn) enableDeviceSpeech();
+    setPreparing(true);
     try {
       const { finished, stop } = await startChatRecording(automatic);
       if (!mounted.current || (automatic && !conversationRef.current)) {
@@ -429,7 +428,7 @@ export function VoiceAssistant({
               <div className="flex items-center gap-2 border-t border-border pt-3">
                 <Button
                   type="button"
-                  onClick={() => send("Yes")}
+                  onClick={() => send("Yes", true)}
                   disabled={chat.isPending || listening || preparing || transcribing}
                 >
                   Confirm appointment
@@ -448,7 +447,7 @@ export function VoiceAssistant({
               </div>
             )}
 
-            <PromptInput onSubmit={({ text }) => send(text)}>
+            <PromptInput onSubmit={({ text }) => send(text, true)}>
               <PromptInputTextarea
                 value={input}
                 aria-label="Message Siya"

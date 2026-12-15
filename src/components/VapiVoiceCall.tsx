@@ -4,9 +4,10 @@ import { Phone, PhoneOff, Mic, MicOff, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getVapiConfig } from "@/lib/vapi.functions";
-import { resumeCallAudio, type CallAudioClient } from "@/lib/vapi-audio";
+import { playRemoteCallTrack, primeCallAudio, resumeCallAudio, type CallAudioClient } from "@/lib/vapi-audio";
 
 type VapiClient = CallAudioClient & {
+  audioPlayerBuild: (track: MediaStreamTrack, participantId: string, volume: number | null) => Promise<HTMLAudioElement>;
   start: (assistantId: string, overrides?: { firstMessage: string; firstMessageMode: "assistant-speaks-first" }) => Promise<unknown>;
   stop: () => void;
   setMuted: (muted: boolean) => void;
@@ -33,6 +34,7 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
       vapiRef.current?.stop();
       vapiRef.current?.removeAllListeners?.();
       recoveryPlayerRef.current?.remove();
+      recoveryPlayerRef.current = null;
     },
     [],
   );
@@ -42,6 +44,12 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
     setAudioError("");
     setStatus("connecting");
     try {
+      const primed = primeCallAudio(recoveryPlayerRef.current);
+      recoveryPlayerRef.current = primed.player;
+      void primed.started.catch(() => {
+        if (recoveryPlayerRef.current === primed.player && !primed.player.srcObject)
+          setAudioError("When the call connects, tap Enable speaker to hear Siya.");
+      });
       const config = await loadConfig();
       if (!vapiRef.current) {
         // Load the self-contained browser build without re-bundling its Node-named dependencies.
@@ -52,6 +60,11 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
           typeof exported === "function" ? exported : (exported as { default: unknown }).default
         ) as new (key: string) => VapiClient;
         const vapi = new Vapi(config.publicKey);
+        vapi.audioPlayerBuild = (track, participantId, volume) =>
+          playRemoteCallTrack(recoveryPlayerRef.current, track, participantId, volume).then((player) => {
+            recoveryPlayerRef.current = player;
+            return player;
+          });
         vapi.on("call-start", () => {
           if (startTimeoutRef.current) clearTimeout(startTimeoutRef.current);
           setStatus("live");
@@ -65,9 +78,8 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
           recoveryPlayerRef.current?.remove();
           recoveryPlayerRef.current = null;
         });
-        vapi.on("audio", (() => {
-          recoveryPlayerRef.current?.remove();
-          recoveryPlayerRef.current = null;
+        vapi.on("audio", ((player: HTMLAudioElement) => {
+          recoveryPlayerRef.current = player;
           setAudioError("");
         }) as never);
         vapi.on("speech-start", () => setSpeaking(true));
@@ -114,6 +126,8 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
       });
     } catch (e) {
       if (startTimeoutRef.current) clearTimeout(startTimeoutRef.current);
+      recoveryPlayerRef.current?.remove();
+      recoveryPlayerRef.current = null;
       setError(e instanceof Error ? e.message : "The voice call couldn't start.");
       setStatus("idle");
     }

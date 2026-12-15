@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Confirm Android Chrome physical-phone sound after Listening in both chat and live calls; original-tap speech unlock and the reused live player passed 44 tests plus signed-in real-transcription/live-track playback checks with no runtime errors or overflow. Publication requested; audible phone output remains the user's retest.
+
 - [x] Restore patient spoken conversation: added automatic silence-ended microphone turns, mobile speech activation, and stop/error recovery; two signed-in real-transcription turns returned HTTP 200 and matching English speech requests, stop passed without alerts, and a live Vapi remote audio track plus speaker recovery passed at phone size without runtime errors or overflow. Device speech was simulated; physical-phone sound still needs the user's check. Publication requested after regression tests.
 
 - [x] Fix the published Vapi startup failure caused by an empty production `events` stub: replaced the ineffective Vite alias with a self-contained browser SDK, passed 34 tests, published commit 087b6e5, and verified a signed-in public call reaches Listening and ends without the constructor error. Daily SDK emits a version-support warning; physical-phone audio remains a separate check.

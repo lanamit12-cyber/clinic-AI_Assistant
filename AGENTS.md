@@ -28,7 +28,7 @@
 - Preserve each reply's speech locale and reject cross-language device voice fallback; language changes must not replay Hindi or Marathi through an English voice, and playback has bounded start/end recovery.
 - The Vapi live call loads its browser-public key through a patient-only server function and imports the SDK on click; this keeps the call off SSR and away from staff or signed-out views.
 - Load Vapi from the checked-in self-contained browser bundle in public/vendor, regenerated with scripts/build-vapi-browser.sh when upgrading the SDK; this prevents the publisher's Node events stub from breaking its EventEmitter superclass.
-- Keep recoverable live-call autoplay errors separate from connection state and retry only remote audio tracks inside a speaker-button tap; mobile audio restrictions must not disconnect calls or play the patient's microphone back.
+- Prime live-call audio on the original tap and reuse that element for remote tracks; keep recoverable autoplay errors separate from connection state and retry only remote audio inside a speaker-button tap, never the patient's microphone.
 - Vapi patient transcripts populate a reviewable booking draft; only the authenticated confirmation handler saves it, so assistant speech cannot create false booking receipts.
 - Clinic administration requires a server-verified admin role; saved public clinic hours drive slot generation, booking validation, and conversational answers without changing existing appointments.
 - Keep manual WhatsApp contact links separate from automated messaging and saved appointment receipts; opening a phone chat never proves inbox delivery or a booking.
