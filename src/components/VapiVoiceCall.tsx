@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getVapiConfig } from "@/lib/vapi.functions";
 
 type VapiClient = {
-  start: (assistantId: string) => Promise<unknown>;
+  start: (assistantId: string, overrides?: { firstMessage: string; firstMessageMode: "assistant-speaks-first" }) => Promise<unknown>;
   stop: () => void;
   setMuted: (muted: boolean) => void;
   on: (event: string, handler: (...args: never[]) => void) => void;
@@ -17,6 +17,7 @@ import type { CallLine } from "@/lib/vapi-booking";
 export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => void }) {
   const loadConfig = useServerFn(getVapiConfig);
   const vapiRef = useRef<VapiClient | null>(null);
+  const startTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [status, setStatus] = useState<"idle" | "connecting" | "live">("idle");
   const [speaking, setSpeaking] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -25,6 +26,7 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
 
   useEffect(
     () => () => {
+      if (startTimeoutRef.current) clearTimeout(startTimeoutRef.current);
       vapiRef.current?.stop();
       vapiRef.current?.removeAllListeners?.();
     },
@@ -43,8 +45,12 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
           typeof exported === "function" ? exported : (exported as { default: unknown }).default
         ) as new (key: string) => VapiClient;
         const vapi = new Vapi(config.publicKey);
-        vapi.on("call-start", () => setStatus("live"));
+        vapi.on("call-start", () => {
+          if (startTimeoutRef.current) clearTimeout(startTimeoutRef.current);
+          setStatus("live");
+        });
         vapi.on("call-end", () => {
+          if (startTimeoutRef.current) clearTimeout(startTimeoutRef.current);
           setStatus("idle");
           setSpeaking(false);
           setMuted(false);
@@ -65,6 +71,7 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
             ]);
         }) as never);
         vapi.on("error", ((event: { error?: { message?: string }; message?: string }) => {
+          if (startTimeoutRef.current) clearTimeout(startTimeoutRef.current);
           setError(
             event?.error?.message ?? event?.message ?? "The voice call failed. Please try again.",
           );
@@ -73,8 +80,20 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
         vapiRef.current = vapi;
       }
       setLines([]);
-      await vapiRef.current.start(config.assistantId);
+      startTimeoutRef.current = setTimeout(() => {
+        setStatus((current) => {
+          if (current !== "connecting") return current;
+          vapiRef.current?.stop();
+          setError("The voice call took too long to connect. Please try again.");
+          return "idle";
+        });
+      }, 20000);
+      await vapiRef.current.start(config.assistantId, {
+        firstMessage: "Hello! I am Siya from GlowCare Skin Clinic. How can I help you today?",
+        firstMessageMode: "assistant-speaks-first",
+      });
     } catch (e) {
+      if (startTimeoutRef.current) clearTimeout(startTimeoutRef.current);
       setError(e instanceof Error ? e.message : "The voice call couldn't start.");
       setStatus("idle");
     }

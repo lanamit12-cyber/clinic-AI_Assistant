@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Run the complete voice-agent demo audit: Siya recording/transcription/replies/replay in English, Hindi, and Marathi; Vapi call controls and booking-draft handoff; saved booking visibility in patient, reception, and Dr Damle views; fix failures, rerun regressions, and publish the verified version.
+
 - [x] Add role-based account-area switching for unicorn.world025@gmail.com; verified patient, reception, Dr Damle, and admin navigation on a phone-sized signed-in session with no runtime errors or overflow. All 30 regression tests passed and permissions were unchanged.
 
 - [x] Fix cross-language device voice selection, preserve reply speech locales, bound playback recovery, and report empty transcription. Signed-in phone-sized English/Hindi/Marathi replies, simulated speaker locales/replay, and microphone-denied feedback passed; 25 regression tests passed and build OK. These fixes are in preview, not newly published.

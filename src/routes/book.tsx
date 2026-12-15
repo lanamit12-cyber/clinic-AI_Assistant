@@ -207,14 +207,26 @@ function BookPage() {
           <VapiVoiceCall
             onReview={(lines) => {
               const draft = callBookingDraft(lines, doctorsQuery.data ?? []);
-              setDate(draft.date ?? todayISODate());
+              if (!draft.date && !draft.slot && !draft.doctor && !draft.notes) {
+                toast.error("No appointment details were heard. Please try the call again or use the form below.");
+                return;
+              }
+              if (draft.date) setDate(draft.date);
               setSlot(draft.slot ?? "");
-              setDoctorId(draft.doctor?.id ?? "any");
-              setNotes(draft.notes ?? "");
+              if (draft.doctor) setDoctorId(draft.doctor.id);
+              if (draft.notes) setNotes(draft.notes);
               document
                 .getElementById("appointment-details")
                 ?.scrollIntoView({ behavior: "smooth" });
-              toast.info("Review the date, doctor and time, then confirm your appointment.");
+              const missing = [
+                !draft.date && "date",
+                !draft.slot && "time",
+                !draft.doctor && "doctor",
+                !draft.notes && "visit reason",
+              ].filter(Boolean).join(", ");
+              toast.info(missing
+                ? `Some details still need attention: ${missing}. Complete them below before confirming.`
+                : "Review the date, doctor and time, then confirm your appointment.");
             }}
           />
         )}
