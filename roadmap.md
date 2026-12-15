@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Fix the published Vapi startup failure caused by an empty production `events` stub; verify the real browser EventEmitter is bundled and a signed-in live call connects.
+
 - [x] Audit and harden the voice-agent demo: real English/Hindi/Marathi transcription returned HTTP 200, localized speaker selection and device history passed, a Hindi voice booking reached the patient portal, reception, and Dr Damle, and Vapi connection/greeting/mute/unmute plus incomplete-transcript protection passed. All 34 regression tests and the preview build passed; test records were removed. Publication of commit 8e93df9 was requested. Physical-phone Hindi/Marathi audio and a complete natural-speech Vapi booking handoff remain device checks below.
 
 - [x] Add role-based account-area switching for unicorn.world025@gmail.com; verified patient, reception, Dr Damle, and admin navigation on a phone-sized signed-in session with no runtime errors or overflow. All 30 regression tests passed and permissions were unchanged.
