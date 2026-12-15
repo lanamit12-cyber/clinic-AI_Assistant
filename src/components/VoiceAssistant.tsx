@@ -24,7 +24,7 @@ import { getVoiceEngine } from "@/lib/voice";
 import { canRecordChat, startChatRecording } from "@/lib/chat-recorder";
 import { transcribeChat } from "@/lib/chat-transcription";
 
-type ChatMessage = { role: "user" | "assistant"; content: string };
+type ChatMessage = { role: "user" | "assistant"; content: string; locale?: string };
 type PendingBooking = { date: string; slot: string; doctor_id: string; notes: string };
 
 export function VoiceAssistant({
@@ -157,7 +157,7 @@ export function VoiceAssistant({
       busyRef.current = false;
       if (!mounted.current) return;
       setPendingBooking(result.pendingBooking ?? null);
-      setMessages((prev) => [...prev, { role: "assistant", content: result.reply }]);
+      setMessages((prev) => [...prev, { role: "assistant", content: result.reply, locale }]);
       scrollDown();
       void say(result.reply);
       if (result.booked) onBooked?.();
@@ -171,6 +171,7 @@ export function VoiceAssistant({
         ...prev,
         {
           role: "assistant",
+          locale,
           content:
             error instanceof Error
               ? error.message
@@ -183,11 +184,17 @@ export function VoiceAssistant({
   function chooseLanguage(code: LanguageCode) {
     if (busyRef.current || listening || transcribing || preparing) return;
     const lang = languageByCode(code);
+    const nextLocale = code === "en"
+      ? (VOICE_REGIONS.find((r) => r.code === region)?.locale ?? "en-IN")
+      : lang.locale;
+    if (code === language) return;
+    const reply = messages.length
+      ? code === "hi" ? "अब मैं हिंदी में बात करूँगी।" : code === "mr" ? "आता मी मराठीत बोलेन." : "I'll continue in English."
+      : lang.greeting;
     setLanguage(code);
-    setMessages((previous) =>
-      previous.length ? previous : [{ role: "assistant", content: lang.greeting }],
-    );
-    if (!messages.length) void say(lang.greeting, false, code === "en" ? locale : lang.locale);
+    setVoice("auto");
+    setMessages((previous) => [...previous, { role: "assistant", content: reply, locale: nextLocale }]);
+    void say(reply, false, nextLocale);
   }
 
   function send(text: string) {
@@ -232,7 +239,8 @@ export function VoiceAssistant({
       const controller = new AbortController();
       abortRef.current = controller;
       const heard = await transcribeChat(file, language ?? "en", controller.signal);
-      if (heard) send(heard);
+      if (heard.trim()) send(heard);
+      else setMicError("No speech was detected. Record again in your selected language, or type your message.");
     } catch (error) {
       if (mounted.current)
         setMicError(error instanceof Error ? error.message : "Microphone unavailable.");
@@ -323,7 +331,7 @@ export function VoiceAssistant({
                       {m.role === "assistant" ? (
                         <>
                           <MessageResponse>{m.content}</MessageResponse>
-                          <Button type="button" variant="ghost" size="icon" aria-label="Play reply" title="Play reply" disabled={listening || preparing || transcribing} onClick={() => void say(m.content, true)}>
+                          <Button type="button" variant="ghost" size="icon" aria-label="Play reply" title="Play reply" disabled={listening || preparing || transcribing} onClick={() => void say(m.content, true, m.locale ?? locale)}>
                             <Volume2 className="h-4 w-4" />
                           </Button>
                         </>

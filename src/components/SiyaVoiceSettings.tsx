@@ -100,8 +100,8 @@ export function SiyaVoiceSettings({
       </div>
       {available.length === 0 && (
         <p className="text-xs text-muted-foreground">
-          This device has no {locale} speaker voice. Select another country or use the device’s
-          default voice.
+          This device has no {locale} speaker voice. Enable this language in your phone’s
+          text-to-speech settings, then reopen this page.
         </p>
       )}
     </div>

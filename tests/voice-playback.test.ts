@@ -51,4 +51,9 @@ describe("Siya playback lifecycle", () => {
     installSpeaker("blocked");
     await expect(getVoiceEngine().speak("Hello", "en-IN")).rejects.toThrow("Tap Play reply");
   });
+  test("missing Marathi speech reports an actionable language error", async () => {
+    const spoken = installSpeaker("finish");
+    await expect(getVoiceEngine().speak("नमस्कार", "mr-IN")).rejects.toThrow("No mr-IN speaker voice is installed");
+    expect(spoken).toEqual([]);
+  });
 });

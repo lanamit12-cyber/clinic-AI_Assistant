@@ -16,6 +16,15 @@ describe("Siya speaker choice", () => {
   test("keeps Hindi replies on a Hindi voice", () => {
     expect(selectSpeakerVoice(voices, "hi-IN")?.voiceURI).toBe("hindi");
   });
+  test("an old English selection cannot override a Hindi reply", () => {
+    expect(selectSpeakerVoice(voices, "hi-IN", "us")?.voiceURI).toBe("hindi");
+  });
+  test("Marathi does not silently fall back to English", () => {
+    expect(selectSpeakerVoice(voices, "mr-IN")).toBeUndefined();
+  });
+  test("uses an installed Marathi voice for Marathi speech", () => {
+    expect(selectSpeakerVoice([...voices, { name: "Marathi", lang: "mr-IN", voiceURI: "marathi" }], "mr-IN", "hindi")?.voiceURI).toBe("marathi");
+  });
   test("reports absent voices without inventing one", () => {
     expect(selectSpeakerVoice([], "mr-IN")).toBeUndefined();
   });

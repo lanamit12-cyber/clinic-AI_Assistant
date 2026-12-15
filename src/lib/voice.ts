@@ -34,28 +34,34 @@ async function voicesReady(): Promise<void> {
 }
 
 let finishSpeaking: (() => void) | undefined;
+let playbackVersion = 0;
 
 const browserEngine: VoiceEngine = {
   id: "browser",
   async speak(text, locale, voiceURI) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) throw new Error("Speaker voice is unavailable on this device.");
     browserEngine.stopSpeaking();
+    const version = playbackVersion;
     if (!window.speechSynthesis.getVoices().length) await voicesReady();
+    if (version !== playbackVersion) return;
     if (window.speechSynthesis.getVoices().length === 0) {
       throw new Error("No speaker voice is available in this browser. Enable a device speech voice or use another browser.");
     }
+    const voice = selectSpeakerVoice(window.speechSynthesis.getVoices(), locale, voiceURI);
+    if (!voice) throw new Error(`No ${locale} speaker voice is installed. Enable this language in your phone's text-to-speech settings, then reopen this page.`);
     await new Promise<void>((resolve, reject) => {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = locale;
-      const voice = selectSpeakerVoice(window.speechSynthesis.getVoices(), locale, voiceURI);
-      if (voice) utterance.voice = voice;
+      utterance.voice = voice;
       utterance.pitch = 1;
       utterance.rate = 0.98;
       let settled = false;
+      let endTimer: ReturnType<typeof setTimeout> | undefined;
       const finish = (error?: Error) => {
         if (settled) return;
         settled = true;
         clearTimeout(startTimer);
+        clearTimeout(endTimer);
         if (finishSpeaking === cancel) finishSpeaking = undefined;
         if (error) reject(error); else resolve();
       };
@@ -65,7 +71,13 @@ const browserEngine: VoiceEngine = {
         finish(new Error("Speaker playback didn't start. Tap Play reply to try again, or check your phone's sound settings."));
         window.speechSynthesis.cancel();
       }, 8000);
-      utterance.onstart = () => clearTimeout(startTimer);
+      utterance.onstart = () => {
+        clearTimeout(startTimer);
+        endTimer = setTimeout(() => {
+          finish(new Error("Speaker playback stopped responding. Tap Play reply to try again."));
+          window.speechSynthesis.cancel();
+        }, Math.max(30000, Math.min(180000, text.length * 150)));
+      };
       utterance.onend = () => finish();
       utterance.onerror = (event) => {
         if (event.error === "interrupted" || event.error === "canceled") finish();
@@ -76,6 +88,7 @@ const browserEngine: VoiceEngine = {
     });
   },
   stopSpeaking() {
+    playbackVersion += 1;
     finishSpeaking?.();
     finishSpeaking = undefined;
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
