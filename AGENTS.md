@@ -24,9 +24,11 @@
 - Parse booking turns in order with natural-language dates and times, starting fresh after saved receipts; latest corrections must replace old answers instead of trapping patients in repeated questions.
 - Regional speaker choices enumerate actual device voices and expose playback errors; never imply a country or state accent exists when the device has no matching voice.
 - Device speech uses a shared locale-first voice selector, settles cancelled playback, and offers reply replay; this avoids stuck speaking states and lets patients recover blocked automatic audio.
+- Patient hands-free conversation waits for audible reply completion before recording the next silence-ended turn and stops on playback errors or cancellation; this prevents echo, silent loops, and unintended submissions.
 - Preserve each reply's speech locale and reject cross-language device voice fallback; language changes must not replay Hindi or Marathi through an English voice, and playback has bounded start/end recovery.
 - The Vapi live call loads its browser-public key through a patient-only server function and imports the SDK on click; this keeps the call off SSR and away from staff or signed-out views.
 - Load Vapi from the checked-in self-contained browser bundle in public/vendor, regenerated with scripts/build-vapi-browser.sh when upgrading the SDK; this prevents the publisher's Node events stub from breaking its EventEmitter superclass.
+- Keep recoverable live-call autoplay errors separate from connection state and retry only remote audio tracks inside a speaker-button tap; mobile audio restrictions must not disconnect calls or play the patient's microphone back.
 - Vapi patient transcripts populate a reviewable booking draft; only the authenticated confirmation handler saves it, so assistant speech cannot create false booking receipts.
 - Clinic administration requires a server-verified admin role; saved public clinic hours drive slot generation, booking validation, and conversational answers without changing existing appointments.
 - Keep manual WhatsApp contact links separate from automated messaging and saved appointment receipts; opening a phone chat never proves inbox delivery or a booking.

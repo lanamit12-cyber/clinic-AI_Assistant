@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Phone, PhoneOff, Mic, MicOff } from "lucide-react";
+import { Phone, PhoneOff, Mic, MicOff, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getVapiConfig } from "@/lib/vapi.functions";
+import { resumeCallAudio, type CallAudioClient } from "@/lib/vapi-audio";
 
-type VapiClient = {
+type VapiClient = CallAudioClient & {
   start: (assistantId: string, overrides?: { firstMessage: string; firstMessageMode: "assistant-speaks-first" }) => Promise<unknown>;
   stop: () => void;
   setMuted: (muted: boolean) => void;
@@ -18,10 +19,12 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
   const loadConfig = useServerFn(getVapiConfig);
   const vapiRef = useRef<VapiClient | null>(null);
   const startTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const recoveryPlayerRef = useRef<HTMLAudioElement | null>(null);
   const [status, setStatus] = useState<"idle" | "connecting" | "live">("idle");
   const [speaking, setSpeaking] = useState(false);
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState("");
+  const [audioError, setAudioError] = useState("");
   const [lines, setLines] = useState<CallLine[]>([]);
 
   useEffect(
@@ -29,12 +32,14 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
       if (startTimeoutRef.current) clearTimeout(startTimeoutRef.current);
       vapiRef.current?.stop();
       vapiRef.current?.removeAllListeners?.();
+      recoveryPlayerRef.current?.remove();
     },
     [],
   );
 
   async function start() {
     setError("");
+    setAudioError("");
     setStatus("connecting");
     try {
       const config = await loadConfig();
@@ -56,7 +61,15 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
           setStatus("idle");
           setSpeaking(false);
           setMuted(false);
+          setAudioError("");
+          recoveryPlayerRef.current?.remove();
+          recoveryPlayerRef.current = null;
         });
+        vapi.on("audio", (() => {
+          recoveryPlayerRef.current?.remove();
+          recoveryPlayerRef.current = null;
+          setAudioError("");
+        }) as never);
         vapi.on("speech-start", () => setSpeaking(true));
         vapi.on("speech-end", () => setSpeaking(false));
         vapi.on("message", ((message: {
@@ -72,7 +85,11 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
               { role: message.role ?? "assistant", text },
             ]);
         }) as never);
-        vapi.on("error", ((event: { error?: { message?: string }; message?: string }) => {
+        vapi.on("error", ((event: { type?: string; error?: { message?: string }; message?: string }) => {
+          if (event.type === "audio-start-failed") {
+            setAudioError("Your phone blocked Siya's voice. Tap Enable speaker to hear her.");
+            return;
+          }
           if (startTimeoutRef.current) clearTimeout(startTimeoutRef.current);
           setError(
             event?.error?.message ?? event?.message ?? "The voice call failed. Please try again.",
@@ -81,6 +98,7 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
         }) as never);
         vapiRef.current = vapi;
       }
+      vapiRef.current.setVolume(1);
       setLines([]);
       startTimeoutRef.current = setTimeout(() => {
         setStatus((current) => {
@@ -139,6 +157,18 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
                 {muted ? <MicOff className="mr-2 h-4 w-4" /> : <Mic className="mr-2 h-4 w-4" />}
                 {muted ? "Unmute" : "Mute"}
               </Button>
+              {status === "live" && (
+                <Button variant="outline" onClick={async () => {
+                  const client = vapiRef.current;
+                  if (!client) return;
+                  try {
+                    recoveryPlayerRef.current = await resumeCallAudio(client, recoveryPlayerRef.current);
+                    setAudioError("");
+                  } catch (failure) {
+                    setAudioError(failure instanceof Error ? failure.message : "Call audio couldn't start.");
+                  }
+                }}><Volume2 className="mr-2 h-4 w-4" />Enable speaker</Button>
+              )}
             </>
           )}
           {status === "live" && (
@@ -152,6 +182,7 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
             {error}
           </p>
         )}
+        {audioError && <p role="alert" className="text-sm text-destructive">{audioError}</p>}
         {lines.length > 0 && (
           <div
             aria-label="Call transcript"

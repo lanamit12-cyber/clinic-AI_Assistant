@@ -111,6 +111,15 @@ export function getVoiceEngine(): VoiceEngine {
   return browserEngine;
 }
 
+/** Prime mobile speech synchronously inside a patient's tap, before network awaits. */
+export function enableDeviceSpeech() {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const utterance = new SpeechSynthesisUtterance(" ");
+  utterance.volume = 0;
+  window.speechSynthesis.resume();
+  window.speechSynthesis.speak(utterance);
+}
+
 /* --------------------------------- listen --------------------------------- */
 
 type RecognitionResultEvent = {

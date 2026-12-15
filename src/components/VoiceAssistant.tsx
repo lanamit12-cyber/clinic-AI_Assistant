@@ -17,10 +17,10 @@ import {
 } from "@/components/ai-elements/conversation";
 import { SiyaVoiceSettings, VOICE_REGIONS } from "@/components/SiyaVoiceSettings";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Mic, MicOff, Send, Volume2, VolumeX, MessageCircle, Trash2 } from "lucide-react";
+import { Mic, MicOff, Send, Volume2, VolumeX, MessageCircle, Trash2, Phone, PhoneOff } from "lucide-react";
 import { assistantChat } from "@/lib/booking.functions";
 import { LANGUAGES, languageByCode, type LanguageCode } from "@/lib/clinic-config";
-import { getVoiceEngine } from "@/lib/voice";
+import { enableDeviceSpeech, getVoiceEngine } from "@/lib/voice";
 import { canRecordChat, startChatRecording } from "@/lib/chat-recorder";
 import { transcribeChat } from "@/lib/chat-transcription";
 
@@ -55,6 +55,8 @@ export function VoiceAssistant({
   const mounted = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
   const busyRef = useRef(false);
+  const conversationRef = useRef(false);
+  const [conversing, setConversing] = useState(false);
   const callChat = useServerFn(assistantChat);
   const storageKey = `glowcare.siya.chat.v1.${patientId}`;
 
@@ -94,6 +96,7 @@ export function VoiceAssistant({
     setReady(true);
     return () => {
       mounted.current = false;
+      conversationRef.current = false;
       abortRef.current?.abort();
       stopListenRef.current();
       getVoiceEngine().stopSpeaking();
@@ -136,11 +139,37 @@ export function VoiceAssistant({
         voice === "auto" ? undefined : voice,
       );
     } catch (error) {
+      conversationRef.current = false;
+      setConversing(false);
       if (mounted.current)
         setMicError(error instanceof Error ? error.message : "Speaker playback failed.");
     } finally {
       if (mounted.current && version === speakingVersion.current) setSpeaking(false);
     }
+    if (mounted.current && version === speakingVersion.current && conversationRef.current) {
+      void toggleMic();
+    }
+  }
+
+  function endConversation() {
+    conversationRef.current = false;
+    setConversing(false);
+    speakingVersion.current += 1;
+    stopListenRef.current();
+    abortRef.current?.abort();
+    getVoiceEngine().stopSpeaking();
+    setSpeaking(false);
+  }
+
+  function startConversation() {
+    enableDeviceSpeech();
+    setSpeakingOn(true);
+    conversationRef.current = true;
+    setConversing(true);
+    const latest = [...messages].reverse().find((message) => message.role === "assistant");
+    const selected = language ?? "en";
+    if (!language) chooseLanguage(selected);
+    else void say(latest?.content ?? languageByCode(selected).greeting, true, latest?.locale ?? locale);
   }
 
   const chat = useMutation({
@@ -165,6 +194,8 @@ export function VoiceAssistant({
     onError: (error) => {
       busyRef.current = false;
       if (!mounted.current) return;
+      conversationRef.current = false;
+      setConversing(false);
       const reply = error instanceof Error ? error.message : "Sorry, I couldn't reach the clinic system. Please use the form.";
       void say(reply);
       setMessages((prev) => [
@@ -183,6 +214,7 @@ export function VoiceAssistant({
 
   function chooseLanguage(code: LanguageCode) {
     if (busyRef.current || listening || transcribing || preparing) return;
+    enableDeviceSpeech();
     const lang = languageByCode(code);
     const nextLocale = code === "en"
       ? (VOICE_REGIONS.find((r) => r.code === region)?.locale ?? "en-IN")
@@ -194,12 +226,13 @@ export function VoiceAssistant({
     setLanguage(code);
     setVoice("auto");
     setMessages((previous) => [...previous, { role: "assistant", content: reply, locale: nextLocale }]);
-    void say(reply, false, nextLocale);
+    void say(reply, conversationRef.current, nextLocale);
   }
 
   function send(text: string) {
     const clean = text.trim();
     if (!clean || busyRef.current || !mounted.current) return;
+    enableDeviceSpeech();
     speakingVersion.current += 1;
     setSpeaking(false);
     getVoiceEngine().stopSpeaking();
@@ -222,9 +255,10 @@ export function VoiceAssistant({
     setSpeaking(false);
     getVoiceEngine().stopSpeaking();
     setPreparing(true);
+    const automatic = conversationRef.current;
     try {
-      const { finished, stop } = await startChatRecording();
-      if (!mounted.current) {
+      const { finished, stop } = await startChatRecording(automatic);
+      if (!mounted.current || (automatic && !conversationRef.current)) {
         stop();
         await finished.catch(() => {});
         return;
@@ -233,16 +267,24 @@ export function VoiceAssistant({
       setPreparing(false);
       setListening(true);
       const file = await finished;
-      if (!mounted.current) return;
+      if (!mounted.current || (automatic && !conversationRef.current)) return;
       setListening(false);
       setTranscribing(true);
       const controller = new AbortController();
       abortRef.current = controller;
       const heard = await transcribeChat(file, language ?? "en", controller.signal);
+      if (automatic && !conversationRef.current) return;
       if (heard.trim()) send(heard);
-      else setMicError("No speech was detected. Record again in your selected language, or type your message.");
+      else {
+        conversationRef.current = false;
+        setConversing(false);
+        setMicError("No speech was detected. Record again in your selected language, or type your message.");
+      }
     } catch (error) {
-      if (mounted.current)
+      const cancelled = automatic && !conversationRef.current;
+      conversationRef.current = false;
+      setConversing(false);
+      if (mounted.current && !cancelled)
         setMicError(error instanceof Error ? error.message : "Microphone unavailable.");
     } finally {
       stopListenRef.current = () => {};
@@ -271,6 +313,7 @@ export function VoiceAssistant({
             title="Clear conversation"
             disabled={!ready || chat.isPending || listening || preparing || transcribing}
             onClick={() => {
+              endConversation();
               speakingVersion.current += 1;
               setSpeaking(false);
               setMessages([]);
@@ -288,6 +331,7 @@ export function VoiceAssistant({
             aria-label={speakingOn ? "Turn voice off" : "Turn voice on"}
             title={speakingOn ? "Turn voice off" : "Turn voice on"}
             onClick={() => {
+              endConversation();
               speakingVersion.current += 1;
               setSpeaking(false);
               getVoiceEngine().stopSpeaking();
@@ -300,6 +344,14 @@ export function VoiceAssistant({
       </CardHeader>
 
       <CardContent className="flex flex-1 flex-col gap-3 overflow-hidden">
+        {ready && (
+          <Button type="button" variant={conversing ? "destructive" : "default"}
+            disabled={!conversing && (!canListen || chat.isPending || listening || preparing || transcribing || speaking)}
+            onClick={conversing ? endConversation : startConversation}>
+            {conversing ? <PhoneOff className="mr-2 h-4 w-4" /> : <Phone className="mr-2 h-4 w-4" />}
+            {conversing ? "End conversation" : "Start conversation"}
+          </Button>
+        )}
         {!ready ? (
           <p role="status" className="text-sm text-muted-foreground">
             Opening conversation…
@@ -331,7 +383,7 @@ export function VoiceAssistant({
                       {m.role === "assistant" ? (
                         <>
                           <MessageResponse>{m.content}</MessageResponse>
-                          <Button type="button" variant="ghost" size="icon" aria-label="Play reply" title="Play reply" disabled={listening || preparing || transcribing} onClick={() => void say(m.content, true, m.locale ?? locale)}>
+                          <Button type="button" variant="ghost" size="icon" aria-label="Play reply" title="Play reply" disabled={conversing || listening || preparing || transcribing} onClick={() => { enableDeviceSpeech(); void say(m.content, true, m.locale ?? locale); }}>
                             <Volume2 className="h-4 w-4" />
                           </Button>
                         </>
@@ -344,7 +396,7 @@ export function VoiceAssistant({
                 {chat.isPending && <Shimmer>Siya is responding…</Shimmer>}
                 {listening && (
                   <div className="ml-auto rounded-lg bg-primary/10 px-3 py-2 text-sm text-primary">
-                    Recording…
+                    {conversing ? "Listening…" : "Recording…"}
                   </div>
                 )}
                 {(preparing || transcribing) && (
@@ -369,9 +421,7 @@ export function VoiceAssistant({
 
             {speaking && (
               <Button type="button" variant="outline" size="sm" onClick={() => {
-                speakingVersion.current += 1;
-                setSpeaking(false);
-                getVoiceEngine().stopSpeaking();
+                endConversation();
               }}><VolumeX className="mr-2 h-4 w-4" />Stop speaking</Button>
             )}
 
@@ -412,7 +462,7 @@ export function VoiceAssistant({
                   size="icon"
                   variant={listening ? "default" : "outline"}
                   onClick={toggleMic}
-                  disabled={!canListen || chat.isPending || preparing || transcribing}
+                  disabled={conversing || !canListen || chat.isPending || preparing || transcribing}
                   aria-label={listening ? "Stop recording message" : "Record chat message"}
                   title={listening ? "Stop recording message" : "Record chat message"}
                 >

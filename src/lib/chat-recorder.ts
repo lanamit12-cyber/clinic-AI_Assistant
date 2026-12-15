@@ -1,3 +1,5 @@
+import { SpeechTurn } from "./speech-turn";
+
 /** Complete PCM WAV clips avoid fragmented mobile audio uploads. */
 function encodeWav(chunks: Float32Array[], sampleRate: number) {
   const length = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
@@ -36,7 +38,7 @@ export function canRecordChat() {
   );
 }
 
-export async function startChatRecording() {
+export async function startChatRecording(autoStop = false) {
   if (!canRecordChat()) throw new Error("Voice input isn't available here. Please type instead.");
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => {
     throw new Error("Microphone access was blocked. Please allow the microphone and try again.");
@@ -49,8 +51,18 @@ export async function startChatRecording() {
     const source = audioContext.createMediaStreamSource(stream);
     const node = audioContext.createScriptProcessor(4096, 1, 1);
     const chunks: Float32Array[] = [];
-    node.onaudioprocess = (event) =>
-      chunks.push(new Float32Array(event.inputBuffer.getChannelData(0)));
+    const turn = new SpeechTurn(performance.now());
+    node.onaudioprocess = (event) => {
+      const samples = new Float32Array(event.inputBuffer.getChannelData(0));
+      chunks.push(samples);
+      if (autoStop) {
+        const result = turn.update(samples, performance.now());
+        if (result === "empty") {
+          rejectFile(new Error("I didn't hear you. Tap Start conversation to try again."));
+          stop();
+        } else if (result === "complete") stop();
+      }
+    };
     source.connect(node);
     node.connect(audioContext.destination);
     let stopped = false;
