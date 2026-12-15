@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Add role-based account-area switching for the existing shared demo email and verify patient, reception, doctor, and admin navigation without changing permissions.
+
 - [x] Fix cross-language device voice selection, preserve reply speech locales, bound playback recovery, and report empty transcription. Signed-in phone-sized English/Hindi/Marathi replies, simulated speaker locales/replay, and microphone-denied feedback passed; 25 regression tests passed and build OK. These fixes are in preview, not newly published.
 - [ ] Complete Android Chrome physical-phone checks: English audible reply confirmed by the user on a real phone; Hindi and Marathi microphone transcription and audible replies still pending, then Vapi live conversation and review handoff.
 

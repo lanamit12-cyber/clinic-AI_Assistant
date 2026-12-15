@@ -16,6 +16,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
+import { WorkspaceSwitcher } from "@/components/WorkspaceSwitcher";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { CalendarDays, Menu, Mic, Sparkles, UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -143,8 +144,9 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <div className="min-h-screen flex flex-col bg-background">
-        {patientExperience ? <div className="border-b border-border bg-card px-5 py-4">
-          <Link to="/patient-app" className="flex items-center gap-2 text-xl font-semibold text-primary"><Sparkles className="h-5 w-5" /> GlowCare Patient App</Link>
+        {patientExperience ? <div className="flex items-center justify-between gap-3 border-b border-border bg-card px-5 py-4">
+          <Link to="/patient-app" className="flex min-w-0 items-center gap-2 text-xl font-semibold text-primary"><Sparkles className="h-5 w-5 shrink-0" /><span className="truncate">GlowCare Patient App</span></Link>
+          <WorkspaceSwitcher />
         </div> : <Header />}
         <main className="flex-1">
           <Outlet />
@@ -235,9 +237,12 @@ function Header() {
             </Button>
           )}
           {isAuthenticated ? (
-             <Button variant="ghost" size="sm" onClick={handleSignOut}>
-              Sign out
-            </Button>
+            <div className="flex items-center gap-2">
+              <WorkspaceSwitcher />
+              <Button variant="ghost" size="sm" onClick={handleSignOut}>
+                Sign out
+              </Button>
+            </div>
           ) : !isAuthPage ? (
             <Button asChild size="sm">
               <Link to="/clinic-login">Clinic sign in</Link>
