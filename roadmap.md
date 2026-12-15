@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Fix the published Vapi startup failure caused by an empty production `events` stub; the earlier Vite alias did not affect the live publisher, so replace it with a self-contained browser SDK and verify signed-in live connection.
+- [x] Fix the published Vapi startup failure caused by an empty production `events` stub: replaced the ineffective Vite alias with a self-contained browser SDK, passed 34 tests, published commit 087b6e5, and verified a signed-in public call reaches Listening and ends without the constructor error. Daily SDK emits a version-support warning; physical-phone audio remains a separate check.
 
 - [x] Audit and harden the voice-agent demo: real English/Hindi/Marathi transcription returned HTTP 200, localized speaker selection and device history passed, a Hindi voice booking reached the patient portal, reception, and Dr Damle, and Vapi connection/greeting/mute/unmute plus incomplete-transcript protection passed. All 34 regression tests and the preview build passed; test records were removed. Publication of commit 8e93df9 was requested. Physical-phone Hindi/Marathi audio and a complete natural-speech Vapi booking handoff remain device checks below.
 
