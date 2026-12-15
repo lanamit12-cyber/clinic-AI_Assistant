@@ -39,7 +39,9 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
     try {
       const config = await loadConfig();
       if (!vapiRef.current) {
-        const module = await import("@vapi-ai/web");
+        // Load the self-contained browser build without re-bundling its Node-named dependencies.
+        const sdkUrl = "/vendor/vapi-2.7.1.js";
+        const module = await import(/* @vite-ignore */ sdkUrl);
         const exported = module.default as unknown;
         const Vapi = (
           typeof exported === "function" ? exported : (exported as { default: unknown }).default
