@@ -146,7 +146,7 @@ function RootComponent() {
       <div className="min-h-screen flex flex-col bg-background">
         {patientExperience ? <div className="flex items-center justify-between gap-3 border-b border-border bg-card px-5 py-4">
           <Link to="/patient-app" className="flex min-w-0 items-center gap-2 text-xl font-semibold text-primary"><Sparkles className="h-5 w-5 shrink-0" /><span className="truncate">GlowCare Patient App</span></Link>
-          <WorkspaceSwitcher />
+          <WorkspaceSwitcher key={pathname} />
         </div> : <Header />}
         <main className="flex-1">
           <Outlet />

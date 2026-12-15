@@ -56,11 +56,13 @@ export function WorkspaceSwitcher() {
   });
 
   useEffect(() => {
-    void supabase.auth.getSession().then(({ data }) => setHasSession(Boolean(data.session)));
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setHasSession(Boolean(session));
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (active) setHasSession(Boolean(data.session));
     });
-    return () => listener.subscription.unsubscribe();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const paths = workspacePaths(accessQuery.data?.roles ?? []);
