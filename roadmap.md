@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Fix Marathi voice detail capture and repeated questions in chat and live calls; reproduce real transcription, preserve answered/corrected details, test booking handoff, and publish the verified fix.
+
 - [ ] Confirm Android Chrome physical-phone sound after Listening in both chat and live calls; original-tap speech unlock and the reused live player passed 44 tests plus signed-in real-transcription/live-track playback checks with no runtime errors or overflow. Publication requested; audible phone output remains the user's retest.
 
 - [x] Restore patient spoken conversation: added automatic silence-ended microphone turns, mobile speech activation, and stop/error recovery; two signed-in real-transcription turns returned HTTP 200 and matching English speech requests, stop passed without alerts, and a live Vapi remote audio track plus speaker recovery passed at phone size without runtime errors or overflow. Device speech was simulated; physical-phone sound still needs the user's check. Publication requested after regression tests.

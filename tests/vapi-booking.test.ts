@@ -27,6 +27,28 @@ describe("Vapi appointment handoff", () => {
       ),
     ).toMatchObject({ date: null, slot: null, doctor: undefined });
   });
+  it("uses Siya's question as context without extracting her booking details", () => {
+    expect(
+      callBookingDraft(
+        [
+          { role: "user", text: "उद्या संध्याकाळी साडेसात दमले भेट" },
+          { role: "assistant", text: "भेटीचे कारण काय आहे?" },
+          { role: "user", text: "खाज आणि पुरळ" },
+        ],
+        doctors,
+        now,
+      ),
+    ).toMatchObject({ date: "2026-10-22", slot: "19:30", doctor: doctors[0], notes: "खाज आणि पुरळ" });
+  });
+  it("turns the observed Marathi live-call transcript into a complete review draft", () => {
+    expect(
+      callBookingDraft(
+        [{ role: "user", text: "उद्यासंध्याकारी सागेसा वाजतागमलेल्या वेग पुतुमासाठी." }],
+        doctors,
+        now,
+      ),
+    ).toMatchObject({ date: "2026-10-22", slot: "19:30", doctor: doctors[0], notes: "मुरुम" });
+  });
   it("applies the patient's latest time correction", () => {
     expect(
       callBookingDraft(

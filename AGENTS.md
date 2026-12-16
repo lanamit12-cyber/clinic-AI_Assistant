@@ -30,5 +30,6 @@
 - Load Vapi from the checked-in self-contained browser bundle in public/vendor, regenerated with scripts/build-vapi-browser.sh when upgrading the SDK; this prevents the publisher's Node events stub from breaking its EventEmitter superclass.
 - Prime live-call audio on the original tap and reuse that element for remote tracks; keep recoverable autoplay errors separate from connection state and retry only remote audio inside a speaker-button tap, never the patient's microphone.
 - Vapi patient transcripts populate a reviewable booking draft; only the authenticated confirmation handler saves it, so assistant speech cannot create false booking receipts.
+- Keep language-specific live-call behavior in src/lib/vapi-assistant.ts: select the caller's transcription language and preserve cumulative details with one missing question at a time, without moving booking saves into the assistant.
 - Clinic administration requires a server-verified admin role; saved public clinic hours drive slot generation, booking validation, and conversational answers without changing existing appointments.
 - Keep manual WhatsApp contact links separate from automated messaging and saved appointment receipts; opening a phone chat never proves inbox delivery or a booking.

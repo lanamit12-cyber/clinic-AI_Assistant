@@ -135,11 +135,8 @@ export const assistantChat = createServerFn({ method: "POST" })
       ]);
       if (error) console.error("Could not save patient conversation", error);
     }
-    const yes =
-      /^(yes|yeah|yep|confirm|confirmed|book it|go ahead|okay|ok|sure|हाँ|हां|जी|पक्का|कर दो|हो|होय|हो करा|नक्की)([,!.\s]*(please|book|confirm|it|appointment|कर दो|करा)*)?[.!\s]*$/i.test(
-        lastMessage,
-      );
-    if (data.pendingBooking && yes) {
+    const { bookingConversation, isBookingConfirmation } = await import("./booking-conversation");
+    if (data.pendingBooking && isBookingConfirmation(lastMessage)) {
       try {
         const saved = await bookSlot({ ...data.pendingBooking, ...account });
         const intro =
@@ -161,20 +158,19 @@ export const assistantChat = createServerFn({ method: "POST" })
     // Booking details are extracted from the patient's own words before asking the AI.
     // This keeps the booking flow usable when conversational AI is unavailable.
     const doctors = await listDoctors();
-    const { bookingConversation } = await import("./booking-conversation");
     const { date, slot, doctor, notes, seekingBooking } = bookingConversation(
       data.messages,
       doctors,
     );
     if (seekingBooking) {
       const answer = !date
-        ? localReply("What date would you like? Please say today, tomorrow, or YYYY-MM-DD.", "किस तारीख़ को आना चाहेंगे? आज, कल या YYYY-MM-DD में तारीख़ बताइए।", "कोणत्या तारखेला यायचे आहे? आज, उद्या किंवा YYYY-MM-DD मध्ये तारीख सांगा.")
+        ? localReply("What date would you like? Please say today, tomorrow, or YYYY-MM-DD.", "किस तारीख़ को आना चाहेंगे? आज, कल या YYYY-MM-DD में तारीख़ बताइए।", "तुम्हाला कोणत्या तारखेला यायचे आहे? आज, उद्या किंवा तारीख YYYY-MM-DD या स्वरूपात सांगा.")
         : !slot
-          ? localReply("What time would you like? Please say a time such as 7:30 PM.", "किस समय आना चाहेंगे? जैसे शाम 7:30 बताइए।", "कोणत्या वेळी यायचे आहे? उदाहरणार्थ संध्याकाळी 7:30 सांगा.")
+          ? localReply("What time would you like? Please say a time such as 7:30 PM.", "किस समय आना चाहेंगे? जैसे शाम 7:30 बताइए।", "कोणत्या वेळी यायचे आहे? उदाहरणार्थ, संध्याकाळी ७:३० असे सांगा.")
           : !doctor
-            ? `${localReply("Which doctor would you like?", "किस डॉक्टर से मिलना चाहेंगे?", "कोणत्या डॉक्टरांना भेटायचे आहे?")} ${doctors.map((item) => item.full_name).join(", ")}.`
+            ? `${localReply("Which doctor would you like?", "किस डॉक्टर से मिलना चाहेंगे?", "तुम्हाला कोणत्या डॉक्टरांना भेटायचे आहे?")} ${doctors.map((item) => item.full_name).join(", ")}.`
             : !notes
-              ? localReply("What is the reason for your visit?", "आने का कारण क्या है?", "भेटीचे कारण काय आहे?")
+              ? localReply("What is the reason for your visit?", "आने का कारण क्या है?", "भेटीचे कारण काय आहे? उदाहरणार्थ, मुरुम किंवा त्वचा तपासणी.")
               : null;
       if (answer) {
         await record(answer);
@@ -207,7 +203,9 @@ export const assistantChat = createServerFn({ method: "POST" })
         await record(reply);
         return { reply, booked: false };
       }
-      const reply = `${date}, ${formatSlot(slot)}, ${doctor.full_name}, ${notes}. ${localReply("Say yes or tap Confirm appointment to save it.", "सेव करने के लिए हाँ कहें या Confirm appointment दबाएँ।", "जतन करण्यासाठी हो म्हणा किंवा Confirm appointment दाबा.")}`;
+      const reply = data.language === "mr"
+        ? `कृपया तपासा: ${date} रोजी ${formatSlot(slot)} वाजता, ${doctor.full_name} यांच्याकडे, भेटीचे कारण ${notes}. अपॉइंटमेंट निश्चित करण्यासाठी हो म्हणा किंवा Confirm appointment दाबा.`
+        : `${date}, ${formatSlot(slot)}, ${doctor.full_name}, ${notes}. ${localReply("Say yes or tap Confirm appointment to save it.", "सेव करने के लिए हाँ कहें या Confirm appointment दबाएँ।", "")}`;
       await record(reply);
       return { reply, booked: false, pendingBooking: { date, slot, doctor_id: doctor.id, notes } };
     }

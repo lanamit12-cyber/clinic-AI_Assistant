@@ -8,14 +8,12 @@ export function callBookingDraft(
   doctors: { id: string; full_name: string }[],
   now = new Date(),
 ) {
-  return bookingConversation(
-    lines
-      .filter((line) => line.role === "user")
-      .map((line) => ({
-        role: "user" as const,
-        content: line.text,
-      })),
-    doctors,
-    now,
-  );
+  const conversation: { role: "user" | "assistant"; content: string }[] = [];
+  for (const line of lines) {
+    if (line.role === "user") conversation.push({ role: "user", content: line.text });
+    // Assistant lines supply question context only, never booking facts or receipts.
+    if (line.role === "assistant" && !/Booking ID:/i.test(line.text))
+      conversation.push({ role: "assistant", content: line.text });
+  }
+  return bookingConversation(conversation, doctors, now);
 }

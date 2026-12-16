@@ -3,12 +3,16 @@ import { useServerFn } from "@tanstack/react-start";
 import { Phone, PhoneOff, Mic, MicOff, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getVapiConfig } from "@/lib/vapi.functions";
 import { playRemoteCallTrack, primeCallAudio, resumeCallAudio, type CallAudioClient } from "@/lib/vapi-audio";
+import { LANGUAGES, type LanguageCode } from "@/lib/clinic-config";
+import { vapiAssistantOverrides } from "@/lib/vapi-assistant";
+import type { AssistantOverrides } from "@vapi-ai/web/api";
 
 type VapiClient = CallAudioClient & {
   audioPlayerBuild: (track: MediaStreamTrack, participantId: string, volume: number | null) => Promise<HTMLAudioElement>;
-  start: (assistantId: string, overrides?: { firstMessage: string; firstMessageMode: "assistant-speaks-first" }) => Promise<unknown>;
+  start: (assistantId: string, overrides?: AssistantOverrides) => Promise<unknown>;
   stop: () => void;
   setMuted: (muted: boolean) => void;
   on: (event: string, handler: (...args: never[]) => void) => void;
@@ -26,6 +30,7 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState("");
   const [audioError, setAudioError] = useState("");
+  const [language, setLanguage] = useState<LanguageCode>("en");
   const [lines, setLines] = useState<CallLine[]>([]);
 
   useEffect(
@@ -120,10 +125,7 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
           return "idle";
         });
       }, 20000);
-      await vapiRef.current.start(config.assistantId, {
-        firstMessage: "Hello! I am Siya from GlowCare Skin Clinic. How can I help you today?",
-        firstMessageMode: "assistant-speaks-first",
-      });
+      await vapiRef.current.start(config.assistantId, vapiAssistantOverrides(language));
     } catch (e) {
       if (startTimeoutRef.current) clearTimeout(startTimeoutRef.current);
       recoveryPlayerRef.current?.remove();
@@ -143,6 +145,26 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">GlowCare’s voice appointment consultation</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-muted-foreground">Call language</span>
+          <Select
+            value={language}
+            disabled={status !== "idle"}
+            onValueChange={(value) => {
+              const selected = LANGUAGES.find((item) => item.code === value);
+              if (selected) setLanguage(selected.code);
+            }}
+          >
+            <SelectTrigger aria-label="Call language" className="w-36">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LANGUAGES.map((item) => (
+                <SelectItem key={item.code} value={item.code}>{item.native}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           {status === "idle" ? (
             <Button onClick={start}>
