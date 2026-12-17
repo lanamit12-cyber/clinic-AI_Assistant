@@ -92,6 +92,10 @@ describe("booking conversation", () => {
       { role: "user", content: "उद्या संध्याकाळी सात वाजून तीस मिनिटे दमले भेट मुरुम" },
     ], doctors, now)).toMatchObject({ date: "2026-10-11", slot: "19:30" });
   });
+  it("distinguishes Marathi forty-five and fifty-five minutes", () => {
+    expect(bookingConversation([{ role: "user", content: "उद्या संध्याकाळी सात वाजून पंचावन्न मिनिटे दमले भेट मुरुम" }], doctors, now).slot).toBe("19:55");
+    expect(bookingConversation([{ role: "user", content: "उद्या संध्याकाळी सात वाजून पंचेचाळीस मिनिटे दमले भेट मुरुम" }], doctors, now).slot).toBe("19:45");
+  });
   it("keeps the original reason when the caller corrects only the time", () => {
     const result = bookingConversation([
       { role: "user", content: "उद्या संध्याकाळी साडेसात दमले भेट मुरुम" },

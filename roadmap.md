@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Fix Marathi voice detail capture and repeated questions in chat and live calls; reproduce real transcription, preserve answered/corrected details, test booking handoff, and publish the verified fix.
+- [x] Fix Marathi voice detail capture and repeated questions: real chat transcription, missing-detail answers, and latest time corrections passed; live calls start and reply in Marathi, and transcript review tests preserve all four booking details. Publication requested. Natural caller fluency and full live-call handoff still require a real-phone check; the public-domain automated session could not sign in.
 
 - [ ] Confirm Android Chrome physical-phone sound after Listening in both chat and live calls; original-tap speech unlock and the reused live player passed 44 tests plus signed-in real-transcription/live-track playback checks with no runtime errors or overflow. Publication requested; audible phone output remains the user's retest.
 

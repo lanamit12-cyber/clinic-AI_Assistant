@@ -11,9 +11,9 @@ const spokenNumbers: Record<string, string> = {
 const spokenNumber = "(एक|दो|दोन|तीन|चार|पाँच|पांच|पाच|छह|छः|सहा|सात|आठ|नौ|नऊ|दस|दहा|ग्यारह|अकरा|बारह|बारा|सा)";
 const spokenMinutes: Record<string, string> = {
   पाच: "5", पाँच: "5", दहा: "10", दस: "10", पंधरा: "15", पंदरा: "15",
-  वीस: "20", तीस: "30", पंचावन्न: "45", पैंताळीस: "45",
+  वीस: "20", तीस: "30", पंचावन्न: "55", पंचेचाळीस: "45", पैंताळीस: "45",
 };
-const spokenMinute = "(पाच|पाँच|दहा|दस|पंधरा|पंदरा|वीस|तीस|पंचावन्न|पैंताळीस)";
+const spokenMinute = "(पाच|पाँच|दहा|दस|पंधरा|पंदरा|वीस|तीस|पंचावन्न|पंचेचाळीस|पैंताळीस)";
 
 function numberValue(value: string) {
   return Number(spokenNumbers[value] ?? spokenMinutes[value] ?? value);
