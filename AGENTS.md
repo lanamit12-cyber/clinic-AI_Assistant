@@ -33,3 +33,5 @@
 - Keep language-specific live-call behavior in src/lib/vapi-assistant.ts: select the caller's transcription language and preserve cumulative details with one missing question at a time, without moving booking saves into the assistant.
 - Clinic administration requires a server-verified admin role; saved public clinic hours drive slot generation, booking validation, and conversational answers without changing existing appointments.
 - Keep manual WhatsApp contact links separate from automated messaging and saved appointment receipts; opening a phone chat never proves inbox delivery or a booking.
+- Pin chat synthesis to one female identity and use locale-specific Indian female live-call voices; never silently switch provider or gender after a playback error.
+- Process final live-call patient transcripts serially through authenticated booking functions and speak only the saved receipt; browser SDK speech alone never proves a booking.

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useMutation } from "@tanstack/react-query";
 import { Phone, PhoneOff, Mic, MicOff, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,19 +10,22 @@ import { playRemoteCallTrack, primeCallAudio, resumeCallAudio, type CallAudioCli
 import { LANGUAGES, type LanguageCode } from "@/lib/clinic-config";
 import { vapiAssistantOverrides } from "@/lib/vapi-assistant";
 import type { AssistantOverrides } from "@vapi-ai/web/api";
+import { processLiveBooking } from "@/lib/booking.functions";
 
 type VapiClient = CallAudioClient & {
   audioPlayerBuild: (track: MediaStreamTrack, participantId: string, volume: number | null) => Promise<HTMLAudioElement>;
   start: (assistantId: string, overrides?: AssistantOverrides) => Promise<unknown>;
   stop: () => void;
+  say: (message: string, endCallAfterSpoken?: boolean) => void;
   setMuted: (muted: boolean) => void;
   on: (event: string, handler: (...args: never[]) => void) => void;
   removeAllListeners?: () => void;
 };
 import type { CallLine } from "@/lib/vapi-booking";
 
-export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => void }) {
+export function VapiVoiceCall({ onReview, onBooked }: { onReview: (lines: CallLine[]) => void; onBooked?: () => void }) {
   const loadConfig = useServerFn(getVapiConfig);
+  const saveCall = useServerFn(processLiveBooking);
   const vapiRef = useRef<VapiClient | null>(null);
   const startTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recoveryPlayerRef = useRef<HTMLAudioElement | null>(null);
@@ -32,11 +36,48 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
   const [audioError, setAudioError] = useState("");
   const [language, setLanguage] = useState<LanguageCode>("en");
   const [lines, setLines] = useState<CallLine[]>([]);
+  const linesRef = useRef<CallLine[]>([]);
+  const activeLanguage = useRef<LanguageCode>("en");
+  const bookedRef = useRef(false);
+  const generation = useRef(0);
+  const workRef = useRef<Promise<void>>(Promise.resolve());
+  const [receipt, setReceipt] = useState("");
+  const callBooking = useMutation({ mutationFn: saveCall });
+  const saveRef = useRef(callBooking.mutateAsync);
+  saveRef.current = callBooking.mutateAsync;
+  const bookedCallback = useRef(onBooked);
+  bookedCallback.current = onBooked;
+
+  function processTranscript(snapshot: CallLine[], callGeneration: number) {
+    workRef.current = workRef.current.then(async () => {
+      if (bookedRef.current || generation.current !== callGeneration) return;
+      const result = await saveRef.current({ data: {
+        language: activeLanguage.current,
+        lines: snapshot.filter((line) => line.role === "user" || line.role === "assistant")
+          .map((line) => ({ role: line.role === "user" ? "user" as const : "assistant" as const, text: line.text })),
+      } });
+      if (generation.current !== callGeneration) return;
+      if (result.booked) {
+        bookedRef.current = true;
+        setReceipt(result.reply);
+        bookedCallback.current?.();
+      }
+      if (result.reply) {
+        const reply = { role: "assistant", text: result.reply };
+        linesRef.current = [...linesRef.current, reply];
+        setLines([...linesRef.current]);
+        vapiRef.current?.say(result.reply.replace(/Booking ID:.*$/i, ""), result.booked);
+      }
+    }).catch(() => {
+      setError("The appointment could not be saved. Please choose another time or try again.");
+    });
+  }
 
   useEffect(
     () => () => {
       if (startTimeoutRef.current) clearTimeout(startTimeoutRef.current);
       vapiRef.current?.stop();
+      generation.current += 1;
       vapiRef.current?.removeAllListeners?.();
       recoveryPlayerRef.current?.remove();
       recoveryPlayerRef.current = null;
@@ -48,6 +89,11 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
     setError("");
     setAudioError("");
     setStatus("connecting");
+    generation.current += 1;
+    bookedRef.current = false;
+    activeLanguage.current = language;
+    setReceipt("");
+    linesRef.current = [];
     try {
       const primed = primeCallAudio(recoveryPlayerRef.current);
       recoveryPlayerRef.current = primed.player;
@@ -96,11 +142,13 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
           transcript?: string;
         }) => {
           const text = message.transcript;
-          if (message.type === "transcript" && message.transcriptType === "final" && text)
-            setLines((previous) => [
-              ...previous.slice(-30),
-              { role: message.role ?? "assistant", text },
-            ]);
+          if (message.type === "transcript" && message.transcriptType === "final" && text) {
+            const line = { role: message.role ?? "assistant", text };
+            linesRef.current = [...linesRef.current, line].slice(-100);
+            setLines([...linesRef.current]);
+            if (line.role === "user" && !bookedRef.current)
+              processTranscript([...linesRef.current], generation.current);
+          }
         }) as never);
         vapi.on("error", ((event: { type?: string; error?: { message?: string }; message?: string }) => {
           if (event.type === "audio-start-failed") {
@@ -219,6 +267,8 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
           </p>
         )}
         {audioError && <p role="alert" className="text-sm text-destructive">{audioError}</p>}
+        {callBooking.isPending && <p role="status" className="text-sm text-primary">Checking your appointment…</p>}
+        {receipt && <p role="status" className="border-t border-border pt-3 text-sm text-primary">{receipt}</p>}
         {lines.length > 0 && (
           <div
             aria-label="Call transcript"
@@ -243,7 +293,7 @@ export function VapiVoiceCall({ onReview }: { onReview: (lines: CallLine[]) => v
           </Button>
         )}
         <p className="text-sm text-muted-foreground">
-          Appointment not saved until you confirm below.
+          Say confirm, हाँ, or हो after Siya reads your appointment details.
         </p>
       </CardContent>
     </Card>

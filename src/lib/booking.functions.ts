@@ -379,3 +379,35 @@ export const assistantChat = createServerFn({ method: "POST" })
       };
     }
   });
+
+/** Patient speech is the only source of booking facts; the app owns the saved receipt. */
+export const processLiveBooking = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({
+    language: z.enum(["en", "hi", "mr"]),
+    lines: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(3000) })).max(100),
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { listDoctors, bookSlot, slotAvailability } = await import("./booking.server");
+    const { liveBookingIntent } = await import("./live-booking");
+    const { allSlots, slotToISO, formatSlot } = await import("./slots");
+    const { readClinicHours } = await import("./clinic-hours.server");
+    const account = await accountBookingDetails(context.userId);
+    const doctors = await listDoctors();
+    const { draft, confirming } = liveBookingIntent(data.lines, doctors);
+    const { date, slot, doctor, notes } = draft;
+    if (!date || !slot || !doctor || !notes) return { reply: "", booked: false, saved: null };
+    const sessions = await readClinicHours();
+    if (!allSlots(sessions).includes(slot) || new Date(slotToISO(date, slot)).getTime() <= Date.now())
+      return { reply: data.language === "mr" ? "कृपया क्लिनिकच्या वेळेतली पुढील वेळ निवडा." : data.language === "hi" ? "कृपया क्लिनिक के समय में आने वाला समय चुनें।" : "Please choose a future time during clinic hours.", booked: false, saved: null };
+    if (!confirming) {
+      const available = await slotAvailability(date, doctor.id);
+      if (!available.some((item) => item.slot === slot && item.available))
+        return { reply: data.language === "mr" ? "ही वेळ उपलब्ध नाही. कृपया दुसरी वेळ सांगा." : data.language === "hi" ? "यह समय उपलब्ध नहीं है। कृपया दूसरा समय बताइए।" : "That time is taken. Please choose another time.", booked: false, saved: null };
+      const details = `${date}, ${formatSlot(slot)}, ${doctor.full_name}, ${notes}.`;
+      return { reply: `${details} ${data.language === "mr" ? "अपॉइंटमेंट निश्चित करण्यासाठी हो म्हणा." : data.language === "hi" ? "अपॉइंटमेंट पक्की करने के लिए हाँ कहें।" : "Say confirm to book your appointment."}`, booked: false, saved: null };
+    }
+    const saved = await bookSlot({ ...account, date, slot, doctor_id: doctor.id, notes });
+    const intro = data.language === "mr" ? "आपली अपॉइंटमेंट निश्चित झाली आहे" : data.language === "hi" ? "आपकी अपॉइंटमेंट पक्की हो गई है" : "Your appointment is confirmed";
+    return { reply: `${intro}: ${saved.date}, ${saved.time}, ${saved.doctor}. Booking ID: ${saved.id}.`, booked: true, saved };
+  });

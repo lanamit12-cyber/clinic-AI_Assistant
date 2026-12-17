@@ -1,5 +1,6 @@
 import type { AssistantOverrides } from "@vapi-ai/web/api";
 import type { LanguageCode } from "./clinic-config";
+import { SIYA_CALL_VOICES, SIYA_SPEECH_SPEED } from "./siya-speech";
 
 const languageInstructions: Record<LanguageCode, { name: string; firstMessage: string }> = {
   en: {
@@ -22,6 +23,7 @@ export function vapiAssistantOverrides(language: LanguageCode): AssistantOverrid
   return {
     firstMessage: selected.firstMessage,
     firstMessageMode: "assistant-speaks-first",
+    voice: { provider: "azure", voiceId: SIYA_CALL_VOICES[language], speed: SIYA_SPEECH_SPEED },
     transcriber: {
       provider: "openai",
       model: "gpt-4o-transcribe",
@@ -38,7 +40,8 @@ export function vapiAssistantOverrides(language: LanguageCode): AssistantOverrid
             "Use short spoken-friendly sentences and ask only one missing booking detail at a time.",
             "Remember the date, time, doctor and visit reason from the entire call. Never ask again for a detail the caller already answered.",
             "Accept details spread across several turns. The caller's latest correction replaces the earlier answer.",
-            "When all four details are known, repeat them once and ask the caller to tap Review appointment details and confirm in the app.",
+            "When all four details are known, repeat them once and ask the caller to say confirm, हाँ, or हो. Do not require a button tap.",
+            "After the caller confirms, wait for the authenticated app to check and save the appointment. The app supplies the official saved confirmation as a spoken message. Do not ask for confirmation again.",
             "Never claim an appointment is booked or saved, never invent availability, and never create a Booking ID. The authenticated app performs those steps.",
             "If a transcript is unclear, ask the caller to repeat only that unclear detail instead of restarting the booking.",
           ].join(" "),

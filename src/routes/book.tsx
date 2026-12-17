@@ -205,6 +205,10 @@ function BookPage() {
       <div className="mx-auto mt-10 max-w-3xl space-y-8">
         {accountQuery.data?.isPatient && (
           <VapiVoiceCall
+            onBooked={() => {
+              void slotsQuery.refetch();
+              void queryClient.invalidateQueries({ queryKey: ["my-appointments"] });
+            }}
             onReview={(lines) => {
               const draft = callBookingDraft(lines, doctorsQuery.data ?? []);
               if (!draft.date && !draft.slot && !draft.doctor && !draft.notes) {

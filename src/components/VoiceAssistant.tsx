@@ -15,12 +15,12 @@ import {
   ConversationContent,
   ConversationScrollButton,
 } from "@/components/ai-elements/conversation";
-import { SiyaVoiceSettings, VOICE_REGIONS } from "@/components/SiyaVoiceSettings";
+import { VOICE_REGIONS } from "@/components/SiyaVoiceSettings";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Mic, MicOff, Send, Volume2, VolumeX, MessageCircle, Trash2, Phone, PhoneOff } from "lucide-react";
 import { assistantChat } from "@/lib/booking.functions";
 import { LANGUAGES, languageByCode, type LanguageCode } from "@/lib/clinic-config";
-import { enableDeviceSpeech, getVoiceEngine } from "@/lib/voice";
+import { enableClinicSpeech as enableDeviceSpeech, getClinicVoiceEngine as getVoiceEngine } from "@/lib/clinic-voice";
 import { canRecordChat, startChatRecording } from "@/lib/chat-recorder";
 import { transcribeChat } from "@/lib/chat-transcription";
 
@@ -498,20 +498,7 @@ export function VoiceAssistant({
                 </Button>
               ))}
             </div>
-            <SiyaVoiceSettings
-              region={region}
-              voice={voice}
-              language={language}
-              disabled={chat.isPending || listening || preparing || transcribing}
-              onChange={(nextRegion, nextVoice) => {
-                speakingVersion.current += 1;
-                setSpeaking(false);
-                getVoiceEngine().stopSpeaking();
-                setRegion(nextRegion);
-                setVoice(nextVoice);
-              }}
-              onPreview={() => void say(languageByCode(language).greeting, true)}
-            />
+            <p className="border-t border-border pt-3 text-xs text-muted-foreground">Siya · Female voice</p>
           </>
         )}
         {storageError && (
