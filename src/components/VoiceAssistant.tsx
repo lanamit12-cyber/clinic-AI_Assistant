@@ -162,6 +162,7 @@ export function VoiceAssistant({
   }
 
   function startConversation() {
+    enableDeviceSpeech();
     setSpeakingOn(true);
     conversationRef.current = true;
     setConversing(true);
@@ -218,6 +219,7 @@ export function VoiceAssistant({
       ? (VOICE_REGIONS.find((r) => r.code === region)?.locale ?? "en-IN")
       : lang.locale;
     if (code === language) return;
+    enableDeviceSpeech();
     const reply = messages.length
       ? code === "hi" ? "अब मैं हिंदी में बात करूँगी।" : code === "mr" ? "आता मी मराठीत बोलेन." : "I'll continue in English."
       : lang.greeting;
@@ -498,7 +500,7 @@ export function VoiceAssistant({
                 </Button>
               ))}
             </div>
-            <p className="border-t border-border pt-3 text-xs text-muted-foreground">Siya · Female voice</p>
+            <p className="border-t border-border pt-3 text-xs text-muted-foreground">Siya · Female voice · Powered by ElevenLabs</p>
           </>
         )}
         {storageError && (

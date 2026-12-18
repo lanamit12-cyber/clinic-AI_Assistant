@@ -21,4 +21,9 @@ describe("Vapi language conversation", () => {
     expect(vapiAssistantOverrides("hi").firstMessage).toContain("नमस्ते");
     expect(vapiAssistantOverrides("hi").transcriber).toMatchObject({ language: "hi" });
   });
+  it("pins Indian female voices and slower speech for every live-call language", () => {
+    expect(vapiAssistantOverrides("en").voice).toMatchObject({ provider: "azure", voiceId: "en-IN-NeerjaNeural", speed: 0.92 });
+    expect(vapiAssistantOverrides("hi").voice).toMatchObject({ provider: "azure", voiceId: "hi-IN-SwaraNeural", speed: 0.92 });
+    expect(vapiAssistantOverrides("mr").voice).toMatchObject({ provider: "azure", voiceId: "mr-IN-AarohiNeural", speed: 0.92 });
+  });
 });

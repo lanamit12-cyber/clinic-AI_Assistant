@@ -152,7 +152,7 @@ export const assistantChat = createServerFn({ method: "POST" })
         const reply =
           error instanceof Error ? error.message : "Booking failed. Please choose another slot.";
         await record(reply);
-        return { reply, booked: false };
+        return { reply, booked: false, pendingBooking: data.pendingBooking };
       }
     }
     // Booking details are extracted from the patient's own words before asking the AI.

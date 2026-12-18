@@ -108,6 +108,8 @@ describe("booking conversation", () => {
     expect(isBookingConfirmation("हो, अपॉइंटमेंट बुक करा")).toBe(true);
     expect(isBookingConfirmation("हो पक्के करा")).toBe(true);
     expect(isBookingConfirmation("नक्की कन्फर्म करा")).toBe(true);
+    expect(isBookingConfirmation("हाँ, अपॉइंटमेंट बुक करें")).toBe(true);
+    expect(isBookingConfirmation("हो, अपॉइंटमेंट निश्चित करा")).toBe(true);
     expect(isBookingConfirmation("उद्या आठ वाजता बदल करा")).toBe(false);
   });
   it("starts fresh after a saved receipt", () => {

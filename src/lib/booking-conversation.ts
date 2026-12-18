@@ -24,7 +24,7 @@ function timeValue(hour: string, minute: number) {
 }
 
 export function isBookingConfirmation(text: string) {
-  return /^(?:yes|yeah|yep|confirm(?:ed)?|book it|go ahead|okay|ok|sure|हाँ|हां|जी|पक्का|कर दो|हो|होय|नक्की|ठीक आहे|बरं)(?:\s*[,!]?\s*(?:please|book|confirm|it|appointment|कर दो|करा|बुक|कन्फर्म|अपॉइंटमेंट|पक्की|पक्के|नक्की))*[.!।?\s]*$/i.test(
+  return /^(?:yes|yeah|yep|confirm(?:ed)?|book it|go ahead|okay|ok|sure|हाँ|हां|जी|पक्का|कर दो|हो|होय|नक्की|ठीक आहे|बरं)(?:\s*[,!]?\s*(?:please|book|confirm|it|appointment|कर दो|करा|करें|कीजिए|बुक|कन्फर्म|कंफर्म|अपॉइंटमेंट|अपॉइंटमेंटची|पुष्टि|पुष्टी|निश्चित|पक्की|पक्के|नक्की))*[.!।?\s]*$/i.test(
     text.trim(),
   );
 }
