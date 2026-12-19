@@ -26,7 +26,7 @@
 - [x] Run final tests and basic security checks and request publication; 21 tests passed and published homepage returns HTTP 200
 - [ ] Confirm the latest deployment version and real-phone English/Hindi/Marathi audio; publish was scheduled, automated Vapi call controls passed, physical-device audio unavailable
 
-- [ ] Resolve WhatsApp “number already exists” connection error (number currently uses regular WhatsApp; user must complete Business setup)
+- [ ] Connect the existing WhatsApp Business Platform number 9225320536 to this project and verify automatic delivery; no accessible WhatsApp connection is currently linked.
 
 - [ ] Send a real WhatsApp test to 9225320536 and verify the incoming booking in the clinic inbox and Dr Damle’s portal (blocked until WhatsApp Business is connected and a patient replies)
 
