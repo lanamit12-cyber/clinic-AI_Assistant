@@ -1,7 +1,7 @@
 # Roadmap
 
 - [ ] Stabilize Siya’s soft female Indian voice, save after spoken confirmation, test English/Hindi/Marathi bookings, and publish.
-- [ ] Diagnose why the existing clinic WhatsApp number cannot automate confirmations; connect WhatsApp/n8n if available, with actual delivery checks before claiming success.
+- [ ] Connect the existing Meta business portfolio and WhatsApp Business Platform number; user encountered the business-creation limit, so reuse an existing portfolio instead of creating one. Automatic confirmations and n8n remain blocked by incomplete connections.
 
 - [x] Fix Marathi voice detail capture and repeated questions: real chat transcription, missing-detail answers, and latest time corrections passed; live calls start and reply in Marathi, and transcript review tests preserve all four booking details. Publication requested. Natural caller fluency and full live-call handoff still require a real-phone check; the public-domain automated session could not sign in.
 
