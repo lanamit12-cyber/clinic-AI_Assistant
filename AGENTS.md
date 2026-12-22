@@ -35,3 +35,5 @@
 - Keep manual WhatsApp contact links separate from automated messaging and saved appointment receipts; opening a phone chat never proves inbox delivery or a booking.
 - Pin chat synthesis to one female identity and use locale-specific Indian female live-call voices; never silently switch provider or gender after a playback error.
 - Process final live-call patient transcripts serially through authenticated booking functions and speak only the saved receipt; browser SDK speech alone never proves a booking.
+
+- Retrieve only public clinic facts for WhatsApp RAG; keep booking saves deterministic and confirmed, and process signed incoming deliveries in event-started durable workflows so slow answers cannot lose incoming messages.

@@ -1,3 +1,4 @@
+import { useServerFn } from "@tanstack/react-start";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,6 +11,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { clinicWhatsAppLink } from "@/lib/whatsapp-contact";
 import {
+  testWhatsAppKnowledge,
+  getWhatsAppAutomationStatus,
+  recoverWhatsAppMessages,
   getWhatsAppInbox,
   getWhatsAppMessages,
   markWhatsAppConversationRead,
@@ -46,6 +50,14 @@ function WhatsAppInboxPage() {
   const [selectedPhone, setSelectedPhone] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [reply, setReply] = useState("");
+  const [knowledgeQuestion, setKnowledgeQuestion] = useState("");
+  const [knowledgeLanguage, setKnowledgeLanguage] = useState<"en" | "hi" | "mr">("en");
+  const testKnowledge = useServerFn(testWhatsAppKnowledge);
+  const recoverMessages = useServerFn(recoverWhatsAppMessages);
+  const knowledge = useMutation({ mutationFn: () => testKnowledge({ data: { question: knowledgeQuestion, language: knowledgeLanguage } }), onError: (error: Error) => toast.error(error.message) });
+  const automation = useQuery({ queryKey: ["whatsapp-automation"], queryFn: () => getWhatsAppAutomationStatus() });
+  const recover = useMutation({ mutationFn: () => recoverMessages(), onSuccess: async (result) => { toast.success(`${result.started} pending deliveries started`); await queryClient.invalidateQueries({ queryKey: ["whatsapp-automation"] }); }, onError: (error: Error) => toast.error(error.message) });
+
   const inboxQuery = useQuery({
     queryKey: ["whatsapp-inbox"],
     queryFn: () => getWhatsAppInbox(),
@@ -120,6 +132,15 @@ function WhatsAppInboxPage() {
         <p className="max-w-xl text-sm text-muted-foreground">Temporary manual WhatsApp contact: +91 9225320536. Automatic incoming messages await the WhatsApp Business connection; phone chats do not appear here yet.</p>
         <Button asChild variant="outline"><a href={clinicWhatsAppLink()} target="_blank" rel="noopener noreferrer"><MessageCircle className="mr-2 h-4 w-4" />Open WhatsApp contact</a></Button>
       </div>
+      <section aria-label="Clinic knowledge test" className="mb-6 space-y-3 rounded-lg border border-border bg-card p-4">
+        <h2 className="font-semibold">Siya clinic knowledge · RAG</h2>
+        <p className="text-sm text-muted-foreground">Answers use current clinic hours, listed doctors and services. Missing information goes to the clinic team, never an invented answer. This test does not send WhatsApp messages or book appointments.</p>
+        <p role="status" className="text-sm">{automation.data?.connected ? "WhatsApp connected" : "WhatsApp connection required"} · {automation.data?.pending ?? 0} pending deliveries · {automation.data?.needsReview ?? 0} replies need clinic review</p>
+        <div className="flex flex-wrap gap-2">{([ ["en","English"], ["hi","Hindi"], ["mr","Marathi"] ] as const).map(([code,label]) => <Button key={code} type="button" variant={knowledgeLanguage === code ? "default" : "outline"} onClick={() => setKnowledgeLanguage(code)}>{label}</Button>)}</div>
+        <Textarea aria-label="Ask clinic knowledge" value={knowledgeQuestion} onChange={e => setKnowledgeQuestion(e.target.value)} placeholder="Which skin treatments are listed?" maxLength={1000} />
+        <div className="flex flex-wrap gap-2"><Button type="button" disabled={!knowledgeQuestion.trim() || knowledge.isPending} onClick={() => knowledge.mutate()}>{knowledge.isPending ? "Checking clinic facts…" : "Test clinic answer"}</Button><Button type="button" variant="outline" disabled={!automation.data?.connected || recover.isPending} onClick={() => recover.mutate()}>Recover pending messages</Button></div>
+        {knowledge.data && <div role="status" className="space-y-2 rounded-md bg-muted p-3"><p>{knowledge.data.answer}</p><p className="text-xs text-muted-foreground">{knowledge.data.grounded ? `Sources: ${knowledge.data.sources.join(", ")}` : "Clinic team follow-up needed"}</p></div>}
+      </section>
       <div className="grid min-h-[620px] overflow-hidden rounded-lg border border-border bg-card md:grid-cols-[320px_minmax(0,1fr)]">
         <aside className={`${selectedPhone ? "hidden md:flex" : "flex"} min-h-0 flex-col border-r border-border`}>
           <div className="border-b border-border p-3">

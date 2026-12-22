@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Add public-clinic RAG answers to WhatsApp, preserve safe booking confirmation, test and publish; live sending requires the existing WhatsApp connection.
+
 - [ ] Stabilize Siya’s soft female Indian voice, save after spoken confirmation, test English/Hindi/Marathi bookings, and publish.
 - [ ] Connect the existing Meta business portfolio and WhatsApp Business Platform number; user encountered the business-creation limit, so reuse an existing portfolio instead of creating one. Automatic confirmations and n8n remain blocked by incomplete connections.
 

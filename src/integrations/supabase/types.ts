@@ -430,6 +430,8 @@ export type Database = {
         Row: {
           body: string | null
           created_at: string
+          delivery_errors: NonNullable<Json>
+          delivery_times: NonNullable<Json>
           direction: string
           id: string
           phone: string
@@ -442,6 +444,8 @@ export type Database = {
         Insert: {
           body?: string | null
           created_at?: string
+          delivery_errors?: NonNullable<Json>
+          delivery_times?: NonNullable<Json>
           direction: string
           id?: string
           phone: string
@@ -453,6 +457,8 @@ export type Database = {
         Update: {
           body?: string | null
           created_at?: string
+          delivery_errors?: NonNullable<Json>
+          delivery_times?: NonNullable<Json>
           direction?: string
           id?: string
           phone?: string
@@ -460,6 +466,37 @@ export type Database = {
           read_at?: string | null
           status?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      whatsapp_reply_work: {
+        Row: {
+          body: string | null
+          created_at: string
+          error: string | null
+          inbound_id: string
+          phone: string
+          provider_message_id: string | null
+          state: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          created_at?: string
+          error?: string | null
+          inbound_id: string
+          phone: string
+          provider_message_id?: string | null
+          state?: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          error?: string | null
+          inbound_id?: string
+          phone?: string
+          provider_message_id?: string | null
+          state?: string
         }
         Relationships: []
       }
@@ -491,6 +528,40 @@ export type Database = {
         }
         Relationships: []
       }
+      whatsapp_status_events: {
+        Row: {
+          applied: boolean
+          created_at: string
+          delivery_id: string
+          errors: NonNullable<Json>
+          id: string
+          message_id: string
+          provider_timestamp: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          applied?: boolean
+          created_at?: string
+          delivery_id: string
+          errors?: NonNullable<Json>
+          id?: string
+          message_id: string
+          provider_timestamp?: string | null
+          status: string
+        }
+        Update: {
+          applied?: boolean
+          created_at?: string
+          delivery_id?: string
+          errors?: NonNullable<Json>
+          id?: string
+          message_id?: string
+          provider_timestamp?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       whatsapp_webhook_events: {
         Row: {
           delivery_id: string
@@ -500,6 +571,7 @@ export type Database = {
           payload: NonNullable<Json>
           processed_at: string | null
           received_at: string
+          run_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -510,6 +582,7 @@ export type Database = {
           payload: NonNullable<Json>
           processed_at?: string | null
           received_at?: string
+          run_id?: string | null
         }
         Update: {
           delivery_id?: string
@@ -519,6 +592,7 @@ export type Database = {
           payload?: NonNullable<Json>
           processed_at?: string | null
           received_at?: string
+          run_id?: string | null
         }
         Relationships: []
       }
@@ -542,6 +616,10 @@ export type Database = {
       is_clinic_staff: { Args: { _user_id: string }; Returns: boolean }
       reception_record_access: {
         Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      reconcile_whatsapp_status: {
+        Args: { target_message: string }
         Returns: boolean
       }
       review_receptionist_request: {

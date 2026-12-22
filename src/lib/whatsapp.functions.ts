@@ -135,25 +135,59 @@ export const sendWhatsAppInboxReply = createServerFn({ method: "POST" })
   .inputValidator((data) => z.object({ phone: z.string().min(6).max(24), body: z.string().trim().min(1).max(1600) }).parse(data))
   .handler(async ({ data, context }) => {
     await requireInboxAccess(context.userId);
-    const { sendWhatsAppText } = await import("./whatsapp.server");
-    const providerMessageId = await sendWhatsAppText(data.phone, data.body);
-    if (!providerMessageId) throw new Error("WhatsApp accepted the message without returning a message ID.");
-
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [{ error: messageError }, { error: sessionError }] = await Promise.all([
-      supabaseAdmin.from("whatsapp_messages").insert({
-        provider_message_id: providerMessageId,
-        phone: data.phone,
-        direction: "outbound",
-        status: "accepted",
-        body: data.body,
-      }),
-      supabaseAdmin.from("whatsapp_sessions").upsert(
-        { phone: data.phone, manual_mode: true },
-        { onConflict: "phone" },
-      ),
-    ]);
+    const { data: attempt, error: attemptError } = await supabaseAdmin.from("whatsapp_messages").insert({ phone: data.phone, direction: "outbound", status: "sending", body: data.body }).select("id").single();
+    if (attemptError) throw new Error(attemptError.message);
+    let providerMessageId: string;
+    try {
+      const { sendWhatsAppText } = await import("./whatsapp.server");
+      const id = await sendWhatsAppText(data.phone,data.body);
+      if (!id) throw new Error("No WhatsApp message ID was returned; delivery is unknown.");
+      providerMessageId = id;
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "Send outcome unknown";
+      const { error: writeError } = await supabaseAdmin.from("whatsapp_messages").update({ status: /WhatsApp send failed \[4\d\d\]/.test(detail) ? "failed" : "unresolved", delivery_errors: [{ message: detail }] }).eq("id",attempt.id);
+      if (writeError) throw new Error(writeError.message);
+      throw error;
+    }
+    const { error: messageError } = await supabaseAdmin.from("whatsapp_messages").update({ provider_message_id: providerMessageId, status: "accepted" }).eq("id",attempt.id);
     if (messageError) throw new Error(messageError.message);
+    const { reconcileWhatsAppStatus } = await import("./whatsapp-processing.server");
+    await reconcileWhatsAppStatus(providerMessageId);
+    const { error: sessionError } = await supabaseAdmin.from("whatsapp_sessions").upsert({ phone: data.phone, manual_mode: true },{ onConflict: "phone" });
     if (sessionError) throw new Error(sessionError.message);
     return { ok: true, providerMessageId };
+  });
+export const testWhatsAppKnowledge = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ question: z.string().trim().min(1).max(1000), language: z.enum(["en", "hi", "mr"]) }).parse(data))
+  .handler(async ({ data, context }) => {
+    await requireInboxAccess(context.userId);
+    const { answerClinicQuestion } = await import("./whatsapp-rag.server");
+    return answerClinicQuestion(data.question, data.language);
+  });
+
+export const getWhatsAppAutomationStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireInboxAccess(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [pending, failed] = await Promise.all([
+      supabaseAdmin.from("whatsapp_webhook_events").select("id",{ count: "exact", head: true }).is("processed_at",null),
+      supabaseAdmin.from("whatsapp_reply_work").select("inbound_id",{ count: "exact", head: true }).in("state",["preparing","sending","failed","unresolved"]),
+    ]);
+    if (pending.error) throw new Error(pending.error.message);
+    if (failed.error) throw new Error(failed.error.message);
+    return { connected: Boolean(process.env["WHATSAPP_API_KEY"] && process.env["LOVABLE_API_KEY"]), pending: pending.count ?? 0, needsReview: failed.count ?? 0 };
+  });
+export const recoverWhatsAppMessages = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireInboxAccess(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin.from("whatsapp_webhook_events").select("delivery_id").is("processed_at",null).is("run_id",null).order("received_at").limit(20);
+    if (error) throw new Error(error.message);
+    const { startWhatsAppDelivery } = await import("./whatsapp-processing.server");
+    for (const row of data ?? []) await startWhatsAppDelivery(row.delivery_id);
+    return { started: data?.length ?? 0 };
   });

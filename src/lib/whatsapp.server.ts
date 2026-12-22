@@ -1,8 +1,8 @@
 import { clinicConfig } from "./clinic-config";
 import { bookSlot, listDoctors, slotAvailability } from "./booking.server";
 import { formatSlot, todayISODate } from "./slots";
-import { readClinicHours } from "./clinic-hours.server";
-import { hoursSummary } from "./clinic-hours";
+
+
 
 type Language = "en" | "hi" | "mr";
 type SessionState =
@@ -11,7 +11,8 @@ type SessionState =
   | "awaiting_date"
   | "awaiting_doctor"
   | "awaiting_slot"
-  | "awaiting_reason";
+  | "awaiting_reason"
+  | "awaiting_confirmation";
 
 type BookingData = {
   full_name?: string;
@@ -137,43 +138,9 @@ async function getSession(phone: string): Promise<Session> {
   return (data as Session | null) ?? { phone, state: "idle", language: "en", booking_data: {} };
 }
 
-async function clinicAnswer(text: string, language: Language): Promise<string | null> {
-  const value = text.toLowerCase();
-  if (/hours|time|timing|समय|वेळ/.test(value)) {
-    return `${language === "mr" ? "क्लिनिकची वेळ" : language === "hi" ? "क्लिनिक का समय" : "Clinic hours"}: ${hoursSummary(await readClinicHours())}.`;
-  }
-  if (/treatment|service|skin|acne|hair|सेवा|उपचार/.test(value)) {
-    return `${language === "en" ? "GlowCare services include" : language === "hi" ? "GlowCare की सेवाएँ" : "GlowCare सेवा"}: ${clinicConfig.treatments.join(", ")}.`;
-  }
-  if (/duration|long|minutes|कितनी देर|कालावधी|किती वेळ/.test(value)) {
-    return language === "mr"
-      ? "प्रत्येक अपॉइंटमेंटसाठी 30 मिनिटांचा वेळ राखीव आहे."
-      : language === "hi"
-        ? "हर अपॉइंटमेंट के लिए 30 मिनट का समय रखा जाता है।"
-        : "Each appointment is reserved for 30 minutes.";
-  }
-  if (/price|cost|fee|charge|कीमत|फीस|दर|शुल्क/.test(value)) {
-    return language === "mr"
-      ? "उपचाराचा खर्च तपासणीनंतर ठरतो. अचूक माहितीसाठी क्लिनिक टीमशी या चॅटवर संपर्क साधा."
-      : language === "hi"
-        ? "इलाज की कीमत जाँच के बाद तय होती है। सही जानकारी के लिए इसी चैट पर क्लिनिक टीम से पूछें।"
-        : "Treatment fees depend on the consultation. Ask the clinic team in this chat for an exact estimate.";
-  }
-  if (/reschedule|change.*appointment|बदल|पुनर्निर्धारित|वेळ बदल/.test(value)) {
-    return language === "mr"
-      ? "अपॉइंटमेंट बदलण्यासाठी सध्याची अपॉइंटमेंट रद्द करून नवीन वेळ बुक करा किंवा क्लिनिक टीमची मदत घ्या."
-      : language === "hi"
-        ? "समय बदलने के लिए मौजूदा अपॉइंटमेंट रद्द करके नया समय बुक करें या क्लिनिक टीम से मदद लें।"
-        : "To change a visit, cancel the current appointment in the patient portal and book a new time, or ask the clinic team for help.";
-  }
-  if (/portal|login|sign in|account|पोर्टल|लॉगिन|खाते/.test(value)) {
-    return language === "mr"
-      ? "तुमच्या अपॉइंटमेंट पाहण्यासाठी clinic-buddy-aide.lovable.app/patient-app उघडा."
-      : language === "hi"
-        ? "अपने अपॉइंटमेंट देखने के लिए clinic-buddy-aide.lovable.app/patient-app खोलें।"
-        : "Open clinic-buddy-aide.lovable.app/patient-app to sign in and manage your appointments.";
-  }
-  return null;
+async function clinicAnswer(text: string, language: Language): Promise<string> {
+  const { answerClinicQuestion } = await import("./whatsapp-rag.server");
+  return (await answerClinicQuestion(text, language)).answer;
 }
 
 export async function handleWhatsAppText(phone: string, incomingText: string): Promise<string> {
@@ -208,9 +175,7 @@ export async function handleWhatsAppText(phone: string, incomingText: string): P
   }
 
   if (session.state === "idle") {
-    const answer = await clinicAnswer(incomingText, session.language);
-    if (answer) return `${answer}\n\n${copy.help}`;
-    if (!isBookCommand(incomingText)) return copy.welcome;
+    if (!isBookCommand(incomingText)) return clinicAnswer(incomingText, session.language);
     await saveSession({ ...session, state: "awaiting_name", booking_data: {} });
     return copy.name;
   }
@@ -288,8 +253,16 @@ export async function handleWhatsAppText(phone: string, incomingText: string): P
     return copy.help;
   }
 
-  const reason = incomingText.trim().slice(0, 500);
-  if (reason.length < 2) return copy.reason;
+  if (session.state === "awaiting_reason") {
+    const reason = incomingText.trim().slice(0, 500);
+    if (reason.length < 2) return copy.reason;
+    await saveSession({ ...session, state: "awaiting_confirmation", booking_data: { ...booking, reason } });
+    return `${booking.full_name} — ${booking.date} — ${formatSlot(booking.slot)} — ${booking.doctor_name}\n${reason}\n\n${session.language === "mr" ? "बुक करण्यासाठी हो किंवा CONFIRM लिहा. बदलासाठी CANCEL लिहा." : session.language === "hi" ? "बुक करने के लिए हाँ या CONFIRM लिखें। बदलाव के लिए CANCEL लिखें।" : "Reply CONFIRM to book these details, or CANCEL to change them."}`;
+  }
+  const { isBookingConfirmation } = await import("./booking-conversation");
+  if (!isBookingConfirmation(incomingText)) return session.language === "mr" ? "कृपया हो किंवा CONFIRM लिहा, किंवा CANCEL लिहा." : session.language === "hi" ? "कृपया हाँ या CONFIRM लिखें, या CANCEL लिखें।" : "Please reply CONFIRM to save this appointment, or CANCEL.";
+  const reason = booking.reason ?? "";
+
 
   let result: Awaited<ReturnType<typeof bookSlot>>;
   try {

@@ -71,6 +71,13 @@
       "when": 1792221086658,
       "tag": "0009_clinic_admin_hours",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797924223398,
+      "tag": "0010_durable_whatsapp_replies_and_statuses",
+      "breakpoints": true
     }
   ]
 }
