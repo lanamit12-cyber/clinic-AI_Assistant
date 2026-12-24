@@ -9,8 +9,8 @@ export async function answerClinicQuestion(question: string, language: LanguageC
     const [hours, doctors] = await Promise.all([readClinicHours(), listDoctors()]);
     const facts = publicClinicFacts(hours, doctors);
     // A small, fixed public collection is embedded with the question; no patient table is retrieved.
-    const embedded = await generateEmbeddings({ model: "google/gemini-embedding-2", input: [...facts.map(f => `${f.title}: ${f.text}`), question.slice(0,1000)] });
-    const vectors = embedded.data.slice().sort((a,b) => a.index-b.index).map(row => row.embedding);
+    const embedded = await generateEmbeddings({ model: "google/gemini-embedding-2", encoding_format: "float", input: [...facts.map(f => `${f.title}: ${f.text}`), question.slice(0,1000)] });
+    const vectors = embedded.data.slice().sort((a,b) => a.index-b.index).map(row => { if (!Array.isArray(row.embedding)) throw new Error("Expected numeric clinic embeddings"); return row.embedding; });
     const retrieved = retrieveClinicFacts(facts, vectors.slice(0,facts.length), vectors[facts.length] ?? []);
     if (!retrieved.length) return { answer: clinicHandoff(language), sources: [], grounded: false };
     const stream = await streamResponse({

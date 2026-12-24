@@ -9,7 +9,7 @@ export async function startWhatsAppDelivery(deliveryId: string) {
   const { data, error } = await supabaseAdmin.from("whatsapp_webhook_events").select("id,processed_at,run_id").eq("delivery_id",deliveryId).single();
   if (error) throw new Error(error.message);
   if (data.processed_at || data.run_id) return;
-  const run = await startRun(whatsappDelivery, { deliveryId }, { idempotencyKey: `wa:${data.id}` });
+  const run = await startRun(whatsappDelivery, { deliveryId }, { idempotencyKey: `wa:${data.id}`, signal: AbortSignal.timeout(2500) });
   const { error: writeError } = await supabaseAdmin.from("whatsapp_webhook_events").update({ run_id: run.runId, error: null }).eq("id",data.id);
   if (writeError) throw new Error(writeError.message);
 }

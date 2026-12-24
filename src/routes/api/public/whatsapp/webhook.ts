@@ -18,7 +18,7 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
     const event = request.headers.get("X-Lovable-Event")?.trim();
     if (!deliveryId || !event) return Response.json({ error: "Missing delivery headers" }, { status: 400 });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("whatsapp_webhook_events").upsert({ delivery_id: deliveryId, event, payload },{ onConflict: "delivery_id", ignoreDuplicates: true });
+    const { error } = await supabaseAdmin.from("whatsapp_webhook_events").upsert({ delivery_id: deliveryId, event, payload: payload ?? { rawPayload: null } },{ onConflict: "delivery_id", ignoreDuplicates: true });
     if (error) return Response.json({ error: "Could not save delivery" },{ status: 503 });
     // Acknowledge durable receipt, not a generated answer or recipient delivery.
     try {

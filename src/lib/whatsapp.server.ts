@@ -259,8 +259,8 @@ export async function handleWhatsAppText(phone: string, incomingText: string): P
     await saveSession({ ...session, state: "awaiting_confirmation", booking_data: { ...booking, reason } });
     return `${booking.full_name} — ${booking.date} — ${formatSlot(booking.slot)} — ${booking.doctor_name}\n${reason}\n\n${session.language === "mr" ? "बुक करण्यासाठी हो किंवा CONFIRM लिहा. बदलासाठी CANCEL लिहा." : session.language === "hi" ? "बुक करने के लिए हाँ या CONFIRM लिखें। बदलाव के लिए CANCEL लिखें।" : "Reply CONFIRM to book these details, or CANCEL to change them."}`;
   }
-  const { isBookingConfirmation } = await import("./booking-conversation");
-  if (!isBookingConfirmation(incomingText)) return session.language === "mr" ? "कृपया हो किंवा CONFIRM लिहा, किंवा CANCEL लिहा." : session.language === "hi" ? "कृपया हाँ या CONFIRM लिखें, या CANCEL लिखें।" : "Please reply CONFIRM to save this appointment, or CANCEL.";
+  const { canConfirmWhatsAppBooking } = await import("./whatsapp-confirmation");
+  if (!canConfirmWhatsAppBooking(session.state, incomingText)) return session.language === "mr" ? "कृपया हो किंवा CONFIRM लिहा, किंवा CANCEL लिहा." : session.language === "hi" ? "कृपया हाँ या CONFIRM लिखें, या CANCEL लिखें।" : "Please reply CONFIRM to save this appointment, or CANCEL.";
   const reason = booking.reason ?? "";
 
 

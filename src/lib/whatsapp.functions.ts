@@ -136,7 +136,7 @@ export const sendWhatsAppInboxReply = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requireInboxAccess(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: attempt, error: attemptError } = await supabaseAdmin.from("whatsapp_messages").insert({ phone: data.phone, direction: "outbound", status: "sending", body: data.body }).select("id").single();
+    const { data: attempt, error: attemptError } = await supabaseAdmin.from("whatsapp_messages").insert({ provider_message_id: `attempt:${crypto.randomUUID()}`, phone: data.phone, direction: "outbound", status: "sending", body: data.body }).select("id").single();
     if (attemptError) throw new Error(attemptError.message);
     let providerMessageId: string;
     try {
