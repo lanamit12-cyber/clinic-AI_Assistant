@@ -1,0 +1,150 @@
+{
+  "manifestVersion": 1,
+  "sdkVersion": "1.4.0",
+  "workflowId": "whatsapp-delivery",
+  "description": "Answers verified incoming WhatsApp messages using clinic knowledge and keeps delivery updates.",
+  "workflowVersion": "v1",
+  "triggers": [],
+  "graph": {
+    "source": "inferred",
+    "scope": "handler",
+    "complete": true,
+    "nodes": [
+      {
+        "id": "node-0",
+        "label": "Read saved delivery",
+        "step": {
+          "stepId": "read-delivery",
+          "description": "Reads one verified WhatsApp delivery saved by the clinic.",
+          "executionPolicy": {
+            "maxAttempts": 3,
+            "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
+            "retryBaseMs": 1000,
+            "hasCustomShouldRetry": false
+          }
+        }
+      },
+      {
+        "id": "node-1",
+        "label": "Apply delivery updates",
+        "step": {
+          "stepId": "apply-statuses",
+          "description": "Saves every delivery status, preserving original times and errors. Updates a saved outbound message without moving delivered or read messages backwards.",
+          "executionPolicy": {
+            "maxAttempts": 3,
+            "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
+            "retryBaseMs": 1000,
+            "hasCustomShouldRetry": false
+          }
+        }
+      },
+      {
+        "id": "node-2",
+        "label": "This is an unfinished incoming patient message",
+        "branch": {
+          "branchId": "incoming-message",
+          "condition": "delivery.event === \"whatsapp.message\" && !delivery.complete",
+          "description": "This is an unfinished incoming patient message"
+        }
+      },
+      {
+        "id": "node-3",
+        "label": "Patient messages",
+        "loop": {
+          "groupId": "prepare-messages",
+          "step": {
+            "stepIdTemplate": "prepare-{message.id}",
+            "description": "Prepares Siya's reply to one incoming message.\n- Retrieves public clinic facts only, never another patient's records.\n- Leaves manual chats and unsupported media for the clinic team.\n- Saves appointments only after a separate patient confirmation.\n- Leaves interrupted preparation for clinic review instead of duplicating a booking.",
+            "executionPolicy": {
+              "maxAttempts": 1,
+              "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
+              "retryBaseMs": 500,
+              "hasCustomShouldRetry": false,
+              "timeoutMs": 600000
+            }
+          }
+        }
+      },
+      {
+        "id": "node-4",
+        "label": "Replies",
+        "loop": {
+          "groupId": "send-messages",
+          "step": {
+            "stepIdTemplate": "send-{message.id}",
+            "description": "Sends the saved reply once, records acceptance and applies any delivery updates already received. Keeps failed and uncertain sends for clinic review instead of blindly resending.",
+            "executionPolicy": {
+              "maxAttempts": 1,
+              "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
+              "retryBaseMs": 500,
+              "hasCustomShouldRetry": false
+            }
+          }
+        }
+      },
+      {
+        "id": "node-5",
+        "label": "Record processing result",
+        "step": {
+          "stepId": "finish-delivery",
+          "description": "Marks the delivery processed, or keeps a processing error visible for clinic review.",
+          "executionPolicy": {
+            "maxAttempts": 3,
+            "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
+            "retryBaseMs": 1000,
+            "hasCustomShouldRetry": false
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "source": "node-0",
+        "target": "node-1",
+        "order": {}
+      },
+      {
+        "source": "node-1",
+        "target": "node-2",
+        "order": {}
+      },
+      {
+        "source": "node-2",
+        "target": "node-3",
+        "branch": {
+          "outcome": true
+        }
+      },
+      {
+        "source": "node-3",
+        "target": "node-4",
+        "order": {}
+      },
+      {
+        "source": "node-4",
+        "target": "node-5",
+        "order": {}
+      },
+      {
+        "source": "node-2",
+        "target": "node-5",
+        "branch": {
+          "outcome": false
+        }
+      },
+      {
+        "source": "node-1",
+        "target": "node-5",
+        "order": {}
+      },
+      {
+        "source": "node-3",
+        "target": "node-5",
+        "order": {}
+      }
+    ],
+    "diagnostics": []
+  },
+  "current": true,
+  "routePath": "/api/workflows"
+}
