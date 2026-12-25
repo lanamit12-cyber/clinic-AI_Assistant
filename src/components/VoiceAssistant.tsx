@@ -57,6 +57,10 @@ export function VoiceAssistant({
   const busyRef = useRef(false);
   const conversationRef = useRef(false);
   const [conversing, setConversing] = useState(false);
+  // Audio/recording promises may finish several renders later. Resume with
+  // today's handlers, not the language and history captured before playback.
+  const resumeMicRef = useRef<() => Promise<void>>(async () => {});
+  const sendRef = useRef<(text: string) => void>(() => {});
   const callChat = useServerFn(assistantChat);
   const storageKey = `glowcare.siya.chat.v1.${patientId}`;
 
@@ -147,7 +151,7 @@ export function VoiceAssistant({
       if (mounted.current && version === speakingVersion.current) setSpeaking(false);
     }
     if (mounted.current && version === speakingVersion.current && conversationRef.current) {
-      void toggleMic();
+      void resumeMicRef.current();
     }
   }
 
@@ -275,7 +279,7 @@ export function VoiceAssistant({
       abortRef.current = controller;
       const heard = await transcribeChat(file, language ?? "en", controller.signal);
       if (automatic && !conversationRef.current) return;
-      if (heard.trim()) send(heard);
+      if (heard.trim()) sendRef.current(heard);
       else {
         conversationRef.current = false;
         setConversing(false);
@@ -297,6 +301,9 @@ export function VoiceAssistant({
       }
     }
   }
+
+  resumeMicRef.current = toggleMic;
+  sendRef.current = send;
 
   return (
     <Card className="flex h-[720px] flex-col">

@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Review missed voice responses: fix stale hands-free language/history, verify multi-turn replies and stop/restart, and run regression checks before reporting readiness.
+
 - [x] Add public-clinic RAG answers and a staff test panel; 72 tests pass, real English/Hindi answers and unknown-fee handoff passed. Fresh Marathi RAG answer also passed with no page errors; WhatsApp delivery awaits connection.
 
 - [x] Stabilize Siya’s fixed female voice and spoken-confirmation booking: final English/Hindi/Marathi bookings saved, nine speech requests returned 200, and test appointments were cancelled. Publish the checked release in this turn.
