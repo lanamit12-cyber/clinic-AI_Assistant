@@ -1,8 +1,8 @@
 # Roadmap
 
-- [ ] Add public-clinic RAG answers to WhatsApp, preserve safe booking confirmation, test and publish; live sending requires the existing WhatsApp connection.
+- [x] Add public-clinic RAG answers and a staff test panel; 72 tests pass, real English/Hindi answers and unknown-fee handoff passed. Fresh Marathi RAG answer also passed with no page errors; WhatsApp delivery awaits connection.
 
-- [ ] Stabilize Siya’s soft female Indian voice, save after spoken confirmation, test English/Hindi/Marathi bookings, and publish.
+- [x] Stabilize Siya’s fixed female voice and spoken-confirmation booking: final English/Hindi/Marathi bookings saved, nine speech requests returned 200, and test appointments were cancelled. Publish the checked release in this turn.
 - [ ] Connect the existing Meta business portfolio and WhatsApp Business Platform number; user encountered the business-creation limit, so reuse an existing portfolio instead of creating one. Automatic confirmations and n8n remain blocked by incomplete connections.
 
 - [x] Fix Marathi voice detail capture and repeated questions: real chat transcription, missing-detail answers, and latest time corrections passed; live calls start and reply in Marathi, and transcript review tests preserve all four booking details. Publication requested. Natural caller fluency and full live-call handoff still require a real-phone check; the public-domain automated session could not sign in.
@@ -59,7 +59,7 @@
 - [x] Voice assistant (browser speak & listen) in Marathi / Hindi / English, female voice
 - [x] Swappable voice engine so ElevenLabs can be added later without a rebuild
 - [x] Single clinic config file (dental now, skincare later)
-- [ ] Premium ElevenLabs voice (needs ElevenLabs account connected)
+- [x] Fixed female ElevenLabs chat speech; nine final English/Hindi/Marathi speech requests returned 200. Physical-phone audibility remains a device check.
 - [ ] WhatsApp / SMS automatic reminder sending (needs Twilio account connected)
 - [x] Account-bound patient booking and cancellation
 - [x] Patient login and self-service portal with upcoming visits and appointment history
