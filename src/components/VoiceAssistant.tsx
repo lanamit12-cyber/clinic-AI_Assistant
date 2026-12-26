@@ -23,6 +23,7 @@ import { LANGUAGES, languageByCode, type LanguageCode } from "@/lib/clinic-confi
 import { enableClinicSpeech as enableDeviceSpeech, getClinicVoiceEngine as getVoiceEngine } from "@/lib/clinic-voice";
 import { canRecordChat, startChatRecording } from "@/lib/chat-recorder";
 import { transcribeChat } from "@/lib/chat-transcription";
+import { RecordingSession } from "@/lib/speech-turn";
 
 type ChatMessage = { role: "user" | "assistant"; content: string; locale?: string };
 type PendingBooking = { date: string; slot: string; doctor_id: string; notes: string };
@@ -56,6 +57,7 @@ export function VoiceAssistant({
   const abortRef = useRef<AbortController | null>(null);
   const busyRef = useRef(false);
   const conversationRef = useRef(false);
+  const recordingSession = useRef(new RecordingSession());
   const [conversing, setConversing] = useState(false);
   // Audio/recording promises may finish several renders later. Resume with
   // today's handlers, not the language and history captured before playback.
@@ -101,6 +103,7 @@ export function VoiceAssistant({
     return () => {
       mounted.current = false;
       conversationRef.current = false;
+      recordingSession.current.cancel();
       abortRef.current?.abort();
       stopListenRef.current();
       getVoiceEngine().stopSpeaking();
@@ -157,12 +160,16 @@ export function VoiceAssistant({
 
   function endConversation() {
     conversationRef.current = false;
+    recordingSession.current.cancel();
     setConversing(false);
     speakingVersion.current += 1;
     stopListenRef.current();
     abortRef.current?.abort();
     getVoiceEngine().stopSpeaking();
     setSpeaking(false);
+    setListening(false);
+    setPreparing(false);
+    setTranscribing(false);
   }
 
   function startConversation() {
@@ -259,11 +266,14 @@ export function VoiceAssistant({
     setSpeaking(false);
     getVoiceEngine().stopSpeaking();
     const automatic = conversationRef.current;
+    const recording = recordingSession.current.begin();
+    const cancelled = () => !mounted.current || !recordingSession.current.isCurrent(recording) ||
+      (automatic && !conversationRef.current);
     if (!automatic && speakingOn) enableDeviceSpeech();
     setPreparing(true);
     try {
       const { finished, stop } = await startChatRecording(automatic);
-      if (!mounted.current || (automatic && !conversationRef.current)) {
+      if (cancelled()) {
         stop();
         await finished.catch(() => {});
         return;
@@ -272,13 +282,13 @@ export function VoiceAssistant({
       setPreparing(false);
       setListening(true);
       const file = await finished;
-      if (!mounted.current || (automatic && !conversationRef.current)) return;
+      if (cancelled()) return;
       setListening(false);
       setTranscribing(true);
       const controller = new AbortController();
       abortRef.current = controller;
       const heard = await transcribeChat(file, language ?? "en", controller.signal);
-      if (automatic && !conversationRef.current) return;
+      if (cancelled()) return;
       if (heard.trim()) sendRef.current(heard);
       else {
         conversationRef.current = false;
@@ -286,15 +296,17 @@ export function VoiceAssistant({
         setMicError("No speech was detected. Record again in your selected language, or type your message.");
       }
     } catch (error) {
-      const cancelled = automatic && !conversationRef.current;
+      if (cancelled()) return;
       conversationRef.current = false;
       setConversing(false);
-      if (mounted.current && !cancelled)
+      if (mounted.current)
         setMicError(error instanceof Error ? error.message : "Microphone unavailable.");
     } finally {
-      stopListenRef.current = () => {};
-      abortRef.current = null;
-      if (mounted.current) {
+      if (recordingSession.current.isCurrent(recording)) {
+        stopListenRef.current = () => {};
+        abortRef.current = null;
+      }
+      if (mounted.current && recordingSession.current.isCurrent(recording)) {
         setListening(false);
         setPreparing(false);
         setTranscribing(false);

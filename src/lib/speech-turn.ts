@@ -1,3 +1,11 @@
+/** Cancelled microphone promises must never submit into a restarted conversation. */
+export class RecordingSession {
+  private version = 0;
+  begin() { return ++this.version; }
+  cancel() { this.version += 1; }
+  isCurrent(version: number) { return version === this.version; }
+}
+
 /** End a microphone turn after speech followed by a natural pause. */
 export class SpeechTurn {
   private heardSpeech = false;

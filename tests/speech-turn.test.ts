@@ -1,5 +1,23 @@
 import { describe, expect, test } from "bun:test";
-import { SpeechTurn } from "../src/lib/speech-turn";
+import { RecordingSession, SpeechTurn } from "../src/lib/speech-turn";
+
+describe("Microphone cancellation and restart", () => {
+  test("an ended conversation rejects its pending microphone answer", () => {
+    const session = new RecordingSession();
+    const recording = session.begin();
+    expect(session.isCurrent(recording)).toBe(true);
+    session.cancel();
+    expect(session.isCurrent(recording)).toBe(false);
+  });
+  test("a restarted conversation accepts only its own microphone answer", () => {
+    const session = new RecordingSession();
+    const old = session.begin();
+    session.cancel();
+    const restarted = session.begin();
+    expect(session.isCurrent(old)).toBe(false);
+    expect(session.isCurrent(restarted)).toBe(true);
+  });
+});
 
 describe("Patient conversation turn-taking", () => {
   const speech = new Float32Array(128).fill(0.1);

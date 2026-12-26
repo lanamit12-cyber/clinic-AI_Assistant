@@ -24,16 +24,20 @@ const engine: VoiceEngine = {
     if (!data.session) throw new Error("Sign in again to hear Siya.");
     if (current !== version) return;
     const language = locale.startsWith("mr") ? "mr" : locale.startsWith("hi") ? "hi" : "en";
+    let timedOut = false;
+    const requestTimer = setTimeout(() => { timedOut = true; abort.abort(); }, 60000);
     try {
       const response = await fetch("/api/public/siya-speech", {
         method: "POST", headers: { Authorization: `Bearer ${data.session.access_token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ text, language }), signal: abort.signal,
+        body: JSON.stringify({ text, language }),
+        signal: abort.signal,
       });
       if (!response.ok) {
         const error = await response.json().catch(() => null) as { message?: string } | null;
         throw new Error(error?.message ?? "Siya's voice is unavailable. Tap Play reply to retry.");
       }
       const audio = await response.blob();
+      clearTimeout(requestTimer);
       if (current !== version) return;
       const url = URL.createObjectURL(audio);
       const active = player ?? document.createElement("audio");
@@ -64,8 +68,13 @@ const engine: VoiceEngine = {
         });
       } finally { URL.revokeObjectURL(url); }
     } catch (error) {
-      if (current !== version || abort.signal.aborted) return;
+      if (current !== version) return;
+      if (timedOut)
+        throw new Error("Siya's voice took too long. Tap Play reply to retry.");
+      if (abort.signal.aborted) return;
       throw error;
+    } finally {
+      clearTimeout(requestTimer);
     }
   },
   stopSpeaking() {
